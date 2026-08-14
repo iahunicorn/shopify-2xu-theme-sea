@@ -1,0 +1,195 @@
+<style>
+  #shopify-section-{{ section.id }} {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 28px;
+    z-index: 50;
+  }
+
+  #shopify-section-{{ section.id }} .topbar-utility {
+    align-items: center;
+    background: #1c1714;
+    box-sizing: border-box;
+    display: flex;
+    height: 28px;
+    position: relative;
+    width: 100%;
+    z-index: 50;
+  }
+
+  #shopify-section-{{ section.id }} .topbar-utility__inner {
+    align-items: center;
+    box-sizing: border-box;
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    padding: 0 8px;
+    width: 100%;
+  }
+
+  #shopify-section-{{ section.id }} .topbar-utility__desktop {
+    display: none;
+  }
+
+  #shopify-section-{{ section.id }} .topbar-utility__announcements {
+    align-items: center;
+    display: flex;
+    flex: 1 1 auto;
+    height: 28px;
+    justify-content: center;
+    min-width: 0;
+    position: relative;
+  }
+
+  #shopify-section-{{ section.id }} .topbar-utility__announcement {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    inset: 0;
+    justify-content: center;
+    position: absolute;
+  }
+
+  @media (min-width: 768px) {
+    #shopify-section-{{ section.id }} .topbar-utility__desktop {
+      align-items: center;
+      display: flex;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+  }
+</style>
+
+{%- assign utility_flag = localization.country.iso_code | upcase | append: '.svg' | asset_url -%}
+<link rel="preload" as="image" href="{{ utility_flag }}">
+
+<div class="topbar-utility tw-w-full tw-bg-2xu-black tw-h-7 tw-flex tw-items-center tw-relative tw-z-50">
+  <div class="topbar-utility__inner tw-w-full tw-mx-auto tw-px-2 tw-flex tw-items-center tw-justify-between tw-gap-4">
+
+    {%- comment -%} Left: utility nav links {%- endcomment -%}
+    <div class="topbar-utility__desktop tw-hidden md:tw-flex tw-items-center tw-gap-2 tw-shrink-0">
+      {%- if section.settings.left_menu != blank -%}
+        {%- for link in section.settings.left_menu.links -%}
+          {%- unless forloop.first -%}
+            <span class="tw-text-white/40 tw-text-[10px] tw-leading-none tw-select-none">|</span>
+          {%- endunless -%}
+          <a
+            href="{{ link.url }}"
+            class="tw-text-white tw-text-[10px] tw-font-euclid tw-no-underline tw-leading-none hover:tw-underline tw-whitespace-nowrap"
+          >
+            {{- link.title -}}
+          </a>
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} Center: announcements {%- endcomment -%}
+    {%- if section.blocks.size > 0 -%}
+      <div class="topbar-utility__announcements tw-flex-1 tw-min-w-0 tw-relative tw-h-7 tw-flex tw-items-center tw-justify-center" id="topbar-announcements-{{ section.id }}">
+        {%- for block in section.blocks -%}
+          {%- unless block.settings.text == blank -%}
+            <div
+              class="topbar-utility__announcement tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-gap-2 tw-transition-opacity {% if forloop.first %}tw-opacity-100{% else %}tw-opacity-0{% endif %}"
+              {% if block.settings.klaviyo_event != blank %}
+                onclick="event.preventDefault();{{ block.settings.klaviyo_event }}"
+                style="cursor: pointer;"
+              {% endif %}
+              {{ block.shopify_attributes }}
+            >
+              {%- unless block.settings.icon == blank -%}
+                <img
+                  src="{{ block.settings.icon | image_url }}"
+                  alt=""
+                  width="{{ block.settings.icon.width }}"
+                  height="{{ block.settings.icon.height }}"
+                  class="tw-h-4 tw-w-auto tw-shrink-0"
+                  loading="lazy"
+                >
+              {%- endunless -%}
+              {%- if block.settings.url_block != blank -%}
+                <a
+                  href="{{ block.settings.url_block }}"
+                  class="tw-text-white tw-text-[10px] tw-font-input-mono tw-no-underline tw-leading-none hover:tw-underline"
+                >
+                  {{- block.settings.text -}}
+                </a>
+              {%- else -%}
+                <p class="tw-text-white tw-text-[10px] tw-font-input-mono tw-m-0 tw-leading-none">
+                  {{- block.settings.text -}}
+                </p>
+              {%- endif -%}
+            </div>
+          {%- endunless -%}
+        {%- endfor -%}
+      </div>
+      {%- if section.blocks.size > 1 -%}
+        <script>
+          (function () {
+            var container = document.getElementById('topbar-announcements-{{ section.id }}');
+            var slides = Array.from(container.children);
+            var current = 0;
+            setInterval(function () {
+              slides[current].classList.remove('tw-opacity-100');
+              slides[current].classList.add('tw-opacity-0');
+              current = (current + 1) % slides.length;
+              slides[current].classList.remove('tw-opacity-0');
+              slides[current].classList.add('tw-opacity-100');
+            }, 7000);
+          })();
+        </script>
+      {%- endif -%}
+    {%- endif -%}
+
+    {%- comment -%} Right: find a store, support, country {%- endcomment -%}
+    <div class="topbar-utility__desktop tw-hidden md:tw-flex tw-items-center tw-gap-2 tw-shrink-0">
+      {%- if section.settings.find_store_url != blank -%}
+        <a
+          href="{{ section.settings.find_store_url }}"
+          class="tw-text-white tw-text-[10px] tw-font-euclid tw-no-underline tw-leading-none hover:tw-underline tw-whitespace-nowrap"
+        >
+          Find a Store
+        </a>
+        <span class="tw-text-white/40 tw-text-[10px] tw-leading-none tw-select-none">|</span>
+      {%- endif -%}
+      {%- if section.settings.support_url != blank -%}
+        <a
+          href="{{ section.settings.support_url }}"
+          class="tw-text-white tw-text-[10px] tw-font-euclid tw-no-underline tw-leading-none hover:tw-underline tw-whitespace-nowrap"
+        >
+          Support
+        </a>
+        <span class="tw-text-white/40 tw-text-[10px] tw-leading-none tw-select-none">|</span>
+      {%- endif -%}
+      <button data-geo-location-trigger type="button" class="tw-cursor-pointer tw-flex tw-items-center tw-gap-1.5 tw-text-white tw-text-[10px] tw-font-euclid tw-leading-none tw-whitespace-nowrap">
+        <img
+          src="{{ utility_flag }}"
+          alt="{{ localization.country.name }}"
+          width="20"
+          height="14"
+          class="tw-w-5 tw-h-[13px] tw-shrink-0 tw-object-cover"
+          loading="eager"
+          decoding="sync"
+          fetchpriority="high"
+        >
+        {{ localization.country.name }} ({{ localization.country.currency.iso_code }} $)
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const triggerGeoLocationEvent = function() {
+      const event = new CustomEvent('geo-location-trigger');
+      document.dispatchEvent(event);
+    };
+    const geoLocationButtons = document.querySelectorAll('[data-geo-location-trigger]');
+    geoLocationButtons.forEach(function(button) {
+      button.addEventListener('click', function(event) {
+        event.preventDefault();
+        triggerGeoLocationEvent();
+      });
+    });
+  })
+</script>

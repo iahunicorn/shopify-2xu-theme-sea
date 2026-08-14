@@ -1,0 +1,150 @@
+{%- liquid
+  assign current_collection = collection
+  assign capsule_items = current_collection.metafields.custom.capsule_collections_items.value
+  assign aspect_ratio = current_collection.metafields.custom.capsule_collections_aspect_ratio | default: 'Landscape'
+  assign section_title = current_collection.metafields.custom.capsule_collections_title
+  assign capsule_count = capsule_items | size
+  assign fits_desktop_row = false
+  assign desktop_gap_total = 0
+  if aspect_ratio == 'Landscape' and capsule_count > 0 and capsule_count <= 4
+    assign fits_desktop_row = true
+    assign desktop_gap_total = capsule_count | minus: 1 | times: 8
+  endif
+-%}
+
+{%- if capsule_items | size > 0 -%}
+  <div class='tw-bg-2xu-light-grey tw-py-4 md:tw-py-6'>
+    <!-- Header -->
+    <div class='tw-flex tw-items-center tw-justify-between tw-mb-4 tw-px-4 lg:tw-px-12'>
+      <h2 class='text-sm lg:tw-text-xl tw-font-sweet-sans'>
+        {{ section_title }}
+      </h2>
+
+      <!-- Navigation Arrows Placeholder (static, non-functional) -->
+      <div class='tw-flex tw-gap-2 {% if capsule_items.size <= 3 %}lg:tw-hidden{% endif %} {% if capsule_items.size <= 1 %}tw-hidden{% endif %} {% if fits_desktop_row %}xl:tw-hidden{% endif %}'>
+        <button
+          type='button'
+          aria-label='Scroll capsule collections left'
+          class='tw-p-2 tw-rounded-full tw-text-2xu-mid-grey tw-cursor-not-allowed'
+          disabled
+        >
+          {% render 'icon-left-chevron' %}
+        </button>
+        <button
+          type='button'
+          aria-label='Scroll capsule collections right'
+          class='tw-p-2 tw-rounded-full tw-text-2xu-black tw-bg-2xu-white'
+        >
+          {% render 'icon-right-chevron' %}
+        </button>
+      </div>
+    </div>
+
+    <!-- Collections Container -->
+    <div
+      class='tw-flex tw-gap-2 tw-px-4 lg:tw-px-12 tw-overflow-x-auto tw-scrollbar-hide tw-cursor-grab {% if fits_desktop_row %}xl:tw-overflow-visible xl:tw-cursor-default{% endif %}'
+    >
+      {%- for item in capsule_items -%}
+        {%- assign capsule_collection = collections[item.collection] -%}
+        {%- assign is_priority_capsule = false -%}
+        {%- if forloop.index0 < 4 -%}
+          {%- assign is_priority_capsule = true -%}
+        {%- endif -%}
+
+        <!-- Collection Item -->
+        {%- liquid
+          if aspect_ratio == 'Landscape'
+            assign link_width_class = 'tw-w-full md:tw-w-[345px]'
+            if fits_desktop_row
+              assign link_width_class = link_width_class | append: ' xl:tw-w-[var(--capsule-desktop-item-width)]'
+            endif
+            assign image_aspect_class = 'tw-aspect-[443/250]'
+          else
+            assign link_width_class = 'tw-w-[176px] md:tw-w-[330px]'
+            assign image_aspect_class = 'tw-aspect-[330/412]'
+          endif
+        -%}
+        <a
+          href='{{ capsule_collection.url }}'
+          class='tw-block tw-group tw-cursor-pointer tw-flex-shrink-0 {{ link_width_class }}'
+          {% if fits_desktop_row %}
+            style='--capsule-desktop-item-width: calc((100% - {{ desktop_gap_total }}px) / {{ capsule_count }});'
+          {% endif %}
+        >
+          <!-- Image Container -->
+          <div class='{{ image_aspect_class }} tw-rounded-lg tw-overflow-hidden tw-mb-4'>
+            {%- if item.image != blank -%}
+              {%- liquid
+                if aspect_ratio == 'Landscape'
+                  assign image_width = 345
+                  assign image_src_width = image_width
+                  assign image_height = 195
+                  assign image_sizes = '(min-width: 768px) 345px, 292px'
+                  if is_priority_capsule
+                    assign image_src_width = 584
+                    assign image_srcset_widths = '292,345,584,690' | split: ','
+                  else
+                    assign image_srcset_widths = '292,345,584,690' | split: ','
+                  endif
+                else
+                  assign image_width = 330
+                  assign image_src_width = image_width
+                  assign image_height = 412
+                  assign image_sizes = '(min-width: 768px) 330px, 176px'
+                  if is_priority_capsule
+                    assign image_src_width = 352
+                    assign image_srcset_widths = '176,330,352,660' | split: ','
+                  else
+                    assign image_srcset_widths = '176,330,352,660' | split: ','
+                  endif
+                endif
+              -%}
+              <img
+                class='tw-w-full tw-h-full tw-object-cover'
+                src='{{ item.image | image_url: width: image_src_width }}'
+                srcset='
+                  {%- for width in image_srcset_widths -%}
+                    {{ item.image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                  {%- endfor -%}
+                '
+                sizes='{{ image_sizes }}'
+                alt=''
+                loading='{% if is_priority_capsule %}eager{% else %}lazy{% endif %}'
+                decoding='async'
+                fetchpriority='{% if forloop.first %}high{% elsif is_priority_capsule %}auto{% else %}low{% endif %}'
+                width='{{ image_width }}'
+                height='{{ image_height }}'
+              >
+            {%- endif -%}
+          </div>
+
+          <!-- Content -->
+          <div class='tw-px-2 lg:tw-px-0'>
+            <h3 class='tw-flex tw-items-center tw-gap-2 tw-font-input-mono tw-font-normal tw-tracking-tight tw-text-sm tw-transition-colors tw-duration-200 group-hover:tw-text-gray-600'>
+              {{ item.title }}
+              <span>
+                <!-- Up Chevron -->
+                <svg
+                  xmlns='http://www.w3.org/2000/svg'
+                  viewBox='0 0 16 14'
+                  fill='none'
+                  aria-hidden='true'
+                  focusable='false'
+                  class='tw--rotate-45 tw-w-4 lg:tw-h-4'
+                >
+                  <path fill="currentColor" d="M16 7 9.333 0l-.94.987L13.447 6.3H0v1.4h13.447l-5.054 5.313.94.987L16 7Z"/>
+                </svg>
+              </span>
+            </h3>
+
+            {%- if item.additional_content != blank -%}
+              <p class='tw-text-2xu-dark-grey tw-text-xs tw-font-euclid tw-mt-1 tw-whitespace-pre-line'>
+                {{- item.additional_content -}}
+              </p>
+            {%- endif -%}
+          </div>
+        </a>
+      {%- endfor -%}
+    </div>
+  </div>
+{%- endif -%}

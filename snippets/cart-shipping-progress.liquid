@@ -1,0 +1,147 @@
+{% comment %}
+  Renders cart free-shipping progress for the cart drawer and cart page.
+
+  Accepts:
+  - context: {String} Optional. Use "drawer" for drawer classes.
+{% endcomment %}
+
+{%- liquid
+  assign progress_context = context | default: 'page'
+  assign progress_class = 'check-shipping'
+  if progress_context == 'drawer'
+    assign progress_class = 'check-drawer-shipping'
+  endif
+
+  assign shipping_progress_mode = settings.cart_shipping_progress_mode | default: 'standard'
+  assign cart_total = cart.total_price
+  assign cart_shipping_threshold = settings.cart_shipping_fee | default: 0 | times: 100
+  assign cart_express_shipping_threshold = settings.cart_express_shipping_fee | default: 0 | times: 100
+
+  assign show_standard_progress = false
+  assign show_express_progress = false
+
+  if shipping_progress_mode == 'standard' or shipping_progress_mode == 'standard_express'
+    assign show_standard_progress = true
+  endif
+
+  if shipping_progress_mode == 'standard_express'
+    assign show_express_progress = true
+  endif
+
+  if cart_shipping_threshold <= 0
+    assign show_standard_progress = false
+  endif
+
+  if cart_express_shipping_threshold <= 0
+    assign show_express_progress = false
+  endif
+
+  assign render_standard_progress = show_standard_progress
+  if show_express_progress and cart_total >= cart_express_shipping_threshold
+    assign render_standard_progress = false
+  endif
+-%}
+
+{%- if render_standard_progress -%}
+  {%- assign standard_cost = cart_shipping_threshold | minus: cart_total -%}
+  {%- if standard_cost < 0 -%}
+    {%- assign standard_cost = 0 -%}
+  {%- endif -%}
+
+  {%- assign standard_progress_percent = cart_total
+    | times: 100.0
+    | divided_by: cart_shipping_threshold
+  -%}
+  {%- if standard_progress_percent > 100 -%}
+    {%- assign standard_progress_percent = 100 -%}
+  {%- endif -%}
+  {%- assign formatted_standard_cost = standard_cost | money -%}
+
+  {%- if cart_total >= cart_shipping_threshold -%}
+    <div class='{{ progress_class }} standard-shipping done'>
+      <p>
+        {{ 'general.cart.drawer.congratulations_message' | t }}
+        <span class='shipping-cost'>
+          {{- 'general.cart.drawer.free_standard_shipping' | t -}}
+        </span>
+      </p>
+      <div class='processing '>
+        <div class='processing-bar' style='width:100%;'></div>
+      </div>
+    </div>
+  {%- else -%}
+    <div class='{{ progress_class }} standard-shipping'>
+      <p>
+        <span class='shipping-text'>
+          {{ 'general.cart.drawer.free_shipping' | t }}
+        </span>
+        <span class='shipping-cost'>
+          {{
+            'general.cart.drawer.free_shipping_next_level'
+            | t
+            | replace: '$cost', formatted_standard_cost
+          }}
+        </span>
+      </p>
+      <div class='processing '>
+        <div
+          class='processing-bar'
+          style='width:{{ standard_progress_percent }}%'
+        ></div>
+      </div>
+    </div>
+  {%- endif -%}
+{%- endif -%}
+
+{%- if show_express_progress -%}
+  {%- assign express_cost = cart_express_shipping_threshold
+    | minus: cart_total
+  -%}
+  {%- if express_cost < 0 -%}
+    {%- assign express_cost = 0 -%}
+  {%- endif -%}
+
+  {%- assign express_progress_percent = cart_total
+    | times: 100.0
+    | divided_by: cart_express_shipping_threshold
+  -%}
+  {%- if express_progress_percent > 100 -%}
+    {%- assign express_progress_percent = 100 -%}
+  {%- endif -%}
+  {%- assign formatted_express_cost = express_cost | money -%}
+
+  {%- if cart_total >= cart_express_shipping_threshold -%}
+    <div class='{{ progress_class }} done'>
+      <p>
+        {{ 'general.cart.drawer.congratulations_message' | t }}
+        <span class='shipping-cost'>
+          {{- 'general.cart.drawer.free_express_shipping' | t -}}
+        </span>
+      </p>
+      <div class='processing '>
+        <div class='processing-bar' style='width:100%;'></div>
+      </div>
+    </div>
+  {%- else -%}
+    <div class='{{ progress_class }} express-shipping'>
+      <p>
+        <span class='shipping-text'>
+          {{ 'general.cart.drawer.express_shipping' | t }}
+        </span>
+        <span class='shipping-cost'>
+          {{
+            'general.cart.drawer.free_shipping_next_level'
+            | t
+            | replace: '$cost', formatted_express_cost
+          }}
+        </span>
+      </p>
+      <div class='processing '>
+        <div
+          class='processing-bar'
+          style='width:{{ express_progress_percent }}%'
+        ></div>
+      </div>
+    </div>
+  {%- endif -%}
+{%- endif -%}

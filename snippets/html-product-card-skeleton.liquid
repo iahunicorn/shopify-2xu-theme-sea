@@ -1,0 +1,13 @@
+{%- liquid
+  assign show_skeleton = true
+  if visible == false
+    assign show_skeleton = false
+  endif
+-%}
+<div class="tw-block tw-mb-8{% if show_skeleton %} tw-animate-pulse{% endif %}" aria-hidden="true">
+  <div class="tw-w-full tw-aspect-[335/417] lg:tw-aspect-[330/410] tw-mb-2 show-empty{% if show_skeleton %} tw-bg-gray-200 tw-rounded{% endif %}"></div>
+  <div class="tw-p-2 tw-min-h-[132px]">
+    <div class="tw-h-5 tw-mb-2 tw-w-3/4 show-empty{% if show_skeleton %} tw-bg-gray-200 tw-rounded{% endif %}"></div>
+    <div class="tw-h-3 tw-w-1/2 show-empty{% if show_skeleton %} tw-bg-gray-200 tw-rounded{% endif %}"></div>
+  </div>
+</div>

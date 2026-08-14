@@ -1,0 +1,29 @@
+{% assign pagination = paginate_by | default: limit | default: 40 %}
+{% assign product_limit = limit | default: pagination %}
+{%- paginate collection.products by pagination -%}
+  {%- liquid
+    assign page_product_limit = product_limit
+    if partial_payload and paginate.current_page != 1
+      assign page_product_limit = pagination
+    endif
+
+    assign is_partial_payload = false
+    if partial_payload and paginate.current_page == 1 and page_product_limit < pagination and page_product_limit < paginate.items
+      assign is_partial_payload = true
+    endif
+  -%}
+  { {% unless exclude contains 'pagination' %}"pagination": {% render 'json-pagination', paginate: paginate %},
+  {% endunless %}{% if is_partial_payload %}"partial": true, "initialLimit": {{ page_product_limit | json }},
+  {% endif %}"products": [
+  {%- for product in collection.products -%}
+    {%- render 'json-product',
+      product: product,
+      compact_payload: compact_payload
+    -%}
+    {% if forloop.index == page_product_limit %}
+      {% break %}
+    {% endif %}
+    {%- unless forloop.last %},{% endunless %}
+  {%- endfor -%}
+  ] }
+{%- endpaginate -%}

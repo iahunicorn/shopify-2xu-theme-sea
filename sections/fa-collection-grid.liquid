@@ -1,0 +1,237 @@
+{% liquid
+  assign delay_collection_card_images = false
+  if template.name == 'index'
+    assign delay_collection_card_images = true
+  endif
+%}
+
+<section class='tw-px-4 lg:tw-px-12 md:tw-pb-14'>
+  <div class='tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-2'>
+    {% for block in section.blocks %}
+      {% assign aspect_ratio = 'tw-aspect-[676/416] lg:tw-aspect-[555/576]' %}
+      {% if section.blocks.size > 2 -%}
+        {%- assign aspect_ratio = 'tw-aspect-[670/416]' -%}
+      {%- endif %}
+      {% assign class_name = 'tw-w-full' | append: ' ' | append: aspect_ratio %}
+
+      {% assign image = block.settings.image %}
+      {% assign title = block.settings.title %}
+      {% assign url = block.settings.content_link %}
+      {% assign button_text = block.settings.button_text
+        | default: 'Shop Now'
+      %}
+      {% render 'collection-card',
+        url: url,
+        image: image,
+        mobile_image: block.settings.mobile_image,
+        title: title,
+        button_text: button_text,
+        class_name: class_name,
+        attributes: block.shopify_attributes,
+        view: 'grid',
+        count: section.blocks.size,
+        delay_image_load: delay_collection_card_images
+      %}
+    {% endfor %}
+  </div>
+</section>
+
+{% if delay_collection_card_images %}
+  <script data-third-party-gate='allow'>
+    (() => {
+      if (window.__twoXUCollectionCardLazyLoader) return;
+      window.__twoXUCollectionCardLazyLoader = true;
+
+      const selector = 'img[data-collection-card-lazy-image]';
+
+      const loadImage = (image) => {
+        if (!image || image.dataset.collectionCardLoaded === 'true') return;
+
+        const picture = image.closest('picture');
+        if (picture) {
+          picture.querySelectorAll('source[data-srcset]').forEach((source) => {
+            source.setAttribute('srcset', source.dataset.srcset);
+            source.removeAttribute('data-srcset');
+          });
+        }
+
+        if (image.dataset.src) {
+          image.src = image.dataset.src;
+          image.removeAttribute('data-src');
+        }
+
+        image.dataset.collectionCardLoaded = 'true';
+        image.removeAttribute('data-collection-card-lazy-image');
+      };
+
+      const observeImages = () => {
+        const images = document.querySelectorAll(selector);
+        if (!images.length) return;
+
+        if (!('IntersectionObserver' in window)) {
+          images.forEach(loadImage);
+          return;
+        }
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              loadImage(entry.target);
+              observer.unobserve(entry.target);
+            });
+          },
+          { rootMargin: '900px 0px' }
+        );
+
+        images.forEach((image) => observer.observe(image));
+      };
+
+      const afterCriticalWindow = (callback) => {
+        const helperReadyEvent =
+          'theme:after-largest-contentful-paint-or-load-ready';
+        let fallbackTimeout;
+        let released = false;
+
+        const afterNextPaint = (next) => {
+          if (!window.requestAnimationFrame) {
+            window.setTimeout(next, 0);
+            return;
+          }
+
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(next);
+          });
+        };
+
+        const cleanup = () => {
+          window.clearTimeout(fallbackTimeout);
+          window.removeEventListener(helperReadyEvent, useThemeHelper);
+          window.removeEventListener('load', fallbackRelease);
+        };
+
+        const release = (next) => {
+          if (released) return;
+          released = true;
+          cleanup();
+          next();
+        };
+
+        const fallbackRelease = () => {
+          release(() => {
+            afterNextPaint(callback);
+          });
+        };
+
+        function useThemeHelper() {
+          const afterLargestContentfulPaintOrLoad =
+            window.__themeAfterLargestContentfulPaintOrLoad;
+          if (!afterLargestContentfulPaintOrLoad) return false;
+
+          release(() => {
+            afterLargestContentfulPaintOrLoad(callback);
+          });
+          return true;
+        }
+
+        if (window.__themeAfterLargestContentfulPaintOrLoad) {
+          useThemeHelper();
+          return;
+        }
+
+        window.addEventListener(helperReadyEvent, useThemeHelper, {
+          once: true,
+        });
+
+        if (document.readyState === 'complete') {
+          fallbackRelease();
+          return;
+        }
+
+        window.addEventListener('load', fallbackRelease, { once: true });
+        fallbackTimeout = window.setTimeout(fallbackRelease, 8000);
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener(
+          'DOMContentLoaded',
+          () => afterCriticalWindow(observeImages),
+          {
+            once: true,
+          }
+        );
+        return;
+      }
+
+      afterCriticalWindow(observeImages);
+    })();
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "F.A. Collection Grid",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Shop by Category"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Collection",
+      "settings": [
+        {
+          "type": "header",
+          "content": "Content source"
+        },
+        {
+          "type": "url",
+          "id": "content_link",
+          "label": "Resource"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection",
+          "info": "Deprecated: Use Resource field instead"
+        },
+        {
+          "type": "header",
+          "content": "Card Settings"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "image_picker",
+          "id": "mobile_image",
+          "label": "Mobile Image",
+          "info": "Optional mobile-specific image, falls back to desktop image if not set"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title"
+        },
+        {
+          "type": "text",
+          "id": "button_text",
+          "label": "Button Text"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "category": "Homepage Section",
+      "name": "F.A. Collection Grid"
+    }
+  ]
+}
+{% endschema %}

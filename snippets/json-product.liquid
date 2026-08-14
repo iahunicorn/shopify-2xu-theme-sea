@@ -1,0 +1,119 @@
+{%- assign description = product.metafields.custom.short_description.value -%}
+{%- liquid
+  assign use_compact_payload = compact_payload | default: false
+  assign has_colour_option = false
+
+  for option_name in product.options
+    assign option_lower = option_name | downcase
+    if option_lower == 'color' or option_lower == 'colour'
+      assign has_colour_option = true
+      break
+    endif
+  endfor
+
+  assign stitched_products = null
+  if has_colour_option
+    for collection in product.collections
+      assign collection_handle_parts = collection.handle | split: '-'
+      if collection_handle_parts[0] == 'stitch'
+        assign stitched_products = collection.products
+        break
+      endif
+    endfor
+  endif
+
+  assign swatch_count = 0
+  if stitched_products
+    assign swatch_count = stitched_products.size
+  endif
+-%}
+
+{%- if use_compact_payload -%}
+  { "i": {{ product.id | json }}, "t": {{ product.title | json }}, "p":
+  {{ product.price | money | json }}, "c":
+  {%- if product.compare_at_price > product.price -%}
+    {{ product.compare_at_price | money | json }}
+  {%- else -%}
+    null
+  {%- endif -%}
+  , "d": {{ description | json }}, "u": {{ product.url | json }}, "r":
+  {{ product.metafields.reviews.rating.value | append: '' | json }}, "sc":
+  {{ swatch_count | json }}, "sw":
+  {%- if has_colour_option and swatch_count > 0 -%}
+    {% render 'json-swatches',
+      product: product,
+      stitched_products: stitched_products,
+      limit: 5,
+      compact_payload: true
+    %}
+  {%- else -%}
+    []
+  {%- endif -%}
+  , "s": {% render 'json-sizes', product: product %}, "fi":
+  {% if product.featured_image -%}
+    {{- product.featured_image | image_url: width: 500 | json -}}
+  {%- else -%}
+    null
+  {%- endif -%}
+  , "si":
+  {%- if product.images.size > 1 -%}
+    {{ product.images[1] | image_url: width: 500 | json -}}
+  {%- else -%}
+    null
+  {%- endif -%}
+  , "b": {% render 'json-product-badges', product: product %}
+  }
+{%- else -%}
+  {%- assign product_video = product.media
+    | where: 'media_type', 'video'
+    | first
+  -%}
+  { "id": {{ product.id | json }}, "title": {{ product.title | json }},
+  "handle": {{ product.handle | json }}, "price":
+  {{ product.price | money | json }}, "compare_at_price":
+  {{ product.compare_at_price | money | json }}, "available":
+  {{ product.available | json }}, "description": {{ description | json }},
+  "url": {{ product.url | json }}, "rating":
+  {{ product.metafields.reviews.rating.value | append: '' | json }}, "page":
+  {{ paginate.current_page | json }}, "swatchCount": {{ swatch_count | json }},
+  "swatches":
+  {%- if has_colour_option and swatch_count > 0 -%}
+    {% render 'json-swatches',
+      product: product,
+      stitched_products: stitched_products,
+      limit: 5
+    %}
+  {%- else -%}
+    []
+  {%- endif -%}
+  , "sizes": {% render 'json-sizes', product: product %}, "featuredImage":
+  {% if product.featured_image -%}
+    {{- product.featured_image | image_url: width: 500 | json -}}
+  {%- else -%}
+    null
+  {%- endif -%}
+  , "productVideo":
+  {%- if product_video -%}
+    { "imageUrl":
+    {{ product_video.preview_image | image_url: width: 500 | json }}, "sources":
+    [
+    {%- for video_source in product_video.sources -%}
+      { "url": {{ video_source.url | json }}, "mimeType":
+      {{ video_source.mime_type | json }}, "format":
+      {{ video_source.format | json }}, "height":
+      {{ video_source.height | json }}, "width":
+      {{ video_source.width | json }} }
+      {%- unless forloop.last -%},{%- endunless -%}
+    {%- endfor -%}
+    ] }
+  {%- else -%}
+    null
+  {%- endif -%}
+  , "secondaryImage":
+  {%- if product.images.size > 1 -%}
+    {{ product.images[1] | image_url: width: 500 | json -}}
+  {%- else -%}
+    null
+  {%- endif -%}
+  , "badges": {% render 'json-product-badges', product: product %} }
+{%- endif -%}

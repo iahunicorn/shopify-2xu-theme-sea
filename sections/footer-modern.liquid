@@ -1,0 +1,139 @@
+{% comment %}theme-check-disable UndefinedObject{% endcomment %}
+{%- if section.settings.enable_footer -%}
+  {%- render 'footer-modern', section: section -%}
+{%- else -%}
+  <style>
+    #shopify-section-{{ section.id }} {
+      display: none !important;
+      height: 0 !important;
+      min-height: 0 !important;
+    }
+  </style>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "New footer",
+  "blocks": [
+    {
+      "type": "link_list",
+      "name": "Menu column",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "default": "Quick links",
+          "label": "Heading"
+        },
+        {
+          "type": "link_list",
+          "id": "menu",
+          "default": "footer",
+          "label": "Menu"
+        }
+      ]
+    },
+    {
+      "type": "newsletter",
+      "name": "Newsletter column",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Stay Connected"
+        },
+        {
+          "type": "text",
+          "id": "subtext",
+          "label": "Subtext",
+          "default": "Subscribe for updates on new releases and exclusive offers."
+        }
+      ]
+    },
+    {
+      "type": "footer_top",
+      "name": "Newsletter banner",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "bg_footer_top",
+          "label": "Background desktop"
+        },
+        {
+          "type": "image_picker",
+          "id": "bg_footer_top_mobile",
+          "label": "Background mobile"
+        },
+        {
+          "type": "image_picker",
+          "id": "bg_footertop",
+          "label": "Legacy background desktop"
+        },
+        {
+          "type": "image_picker",
+          "id": "bg_footertop_mobile",
+          "label": "Legacy background mobile"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Join the 2XU Crew"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_footer",
+      "label": "Enable new footer",
+      "default": false
+    },
+    {
+      "type": "image_picker",
+      "id": "bottom_logo",
+      "label": "Bottom logo"
+    },
+    {
+      "type": "text",
+      "id": "klaviyo_event",
+      "label": "Klaviyo form trigger",
+      "info": "Legacy openForm snippets are converted to a safe form trigger. Arbitrary JavaScript is not executed."
+    },
+    {
+      "type": "text",
+      "id": "newsletter_form_error_message",
+      "label": "Newsletter form error message",
+      "default": "Your email is already subscribed."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_region_selector",
+      "label": "Show region selector",
+      "default": true
+    }
+  ],
+  "default": {
+    "blocks": [
+      {
+        "type": "footer_top"
+      },
+      {
+        "type": "link_list"
+      },
+      {
+        "type": "link_list"
+      },
+      {
+        "type": "link_list"
+      },
+      {
+        "type": "newsletter"
+      }
+    ]
+  }
+}
+{% endschema %}

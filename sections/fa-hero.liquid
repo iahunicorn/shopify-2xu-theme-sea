@@ -1,0 +1,1010 @@
+{% liquid
+  assign is_priority_section = false
+  if section.index == 1
+    assign is_priority_section = true
+  endif
+
+  assign slides = section.blocks
+  assign has_multiple_slides = false
+  if slides.size > 1
+    assign has_multiple_slides = true
+  endif
+
+  assign has_mux = false
+  for block in slides
+    if block.settings.mux_video != blank or block.settings.mux_mobile_video != blank
+      assign has_mux = true
+      break
+    endif
+  endfor
+
+  assign should_render_hero_script = false
+  if slides.size > 0
+    assign should_render_hero_script = true
+  endif
+
+  assign text_contrast_backgrounds_enabled = true
+  if settings.enable_text_contrast_backgrounds == false
+    assign text_contrast_backgrounds_enabled = false
+  endif
+
+  assign priority_mux_video = ''
+  assign priority_mobile_mux_video = ''
+  if is_priority_section
+    for block in slides
+      if forloop.first and block.settings.mux_video != blank
+        assign priority_mux_video = block.settings.mux_video
+        assign priority_mobile_mux_video = block.settings.mux_mobile_video | default: block.settings.mux_video
+      endif
+    endfor
+  endif
+%}
+{% if priority_mux_video != blank %}
+  <link rel='preconnect' href='https://stream.mux.com' crossorigin>
+  <link rel='preconnect' href='https://image.mux.com' crossorigin>
+  <link rel='dns-prefetch' href='//stream.mux.com'>
+  <link rel='dns-prefetch' href='//image.mux.com'>
+  <link
+    rel='preload'
+    as='script'
+    href='{{ 'mux-video.min.js' | asset_url }}'
+    fetchpriority='high'
+  >
+  <link
+    rel='preload'
+    as='image'
+    href='https://image.mux.com/{{ priority_mobile_mux_video }}/thumbnail.jpg?width=900'
+    media='(max-width: 1023px)'
+    imagesrcset='https://image.mux.com/{{ priority_mobile_mux_video }}/thumbnail.jpg?width=400 400w, https://image.mux.com/{{ priority_mobile_mux_video }}/thumbnail.jpg?width=800 800w, https://image.mux.com/{{ priority_mobile_mux_video }}/thumbnail.jpg?width=1200 1200w'
+    imagesizes='100vw'
+    fetchpriority='high'
+  >
+  <link
+    rel='preload'
+    as='image'
+    href='https://image.mux.com/{{ priority_mux_video }}/thumbnail.jpg?width=1600'
+    media='(min-width: 1024px)'
+    imagesrcset='https://image.mux.com/{{ priority_mux_video }}/thumbnail.jpg?width=1000 1000w, https://image.mux.com/{{ priority_mux_video }}/thumbnail.jpg?width=1600 1600w, https://image.mux.com/{{ priority_mux_video }}/thumbnail.jpg?width=2000 2000w'
+    imagesizes='100vw'
+    fetchpriority='high'
+  >
+{% endif %}
+
+{% if has_mux %}
+  <script
+    data-third-party-gate='allow'
+    async
+    fetchpriority='high'
+    src='{{ 'mux-video.min.js' | asset_url }}'
+  ></script>
+{% endif %}
+
+<section data-section-id='{{ section.id }}'>
+  <div
+    class='tw-aspect-[391/540] md:tw-aspect-[768/630] lg:tw-aspect-[1440/600] tw-relative tw-overflow-hidden'
+    style='user-select: none; -webkit-user-select: none;'
+  >
+    {% if has_multiple_slides %}
+      <div class='tw-absolute tw-z-30 tw-top-1/2 tw-transform -tw-translate-y-1/2 tw-flex tw-gap-6 tw-w-full tw-justify-between tw-px-4 lg:tw-px-12'>
+        <button
+          type='button'
+          class='tw-px-4 tw-py-2 tw-text-2xu-white'
+          aria-label='Previous Slide'
+          data-previous
+        >
+          {% render 'icon-left-chevron' %}
+        </button>
+        <button
+          type='button'
+          class='tw-px-4 tw-py-2 tw-text-2xu-white'
+          aria-label='Next Slide'
+          data-next
+        >
+          {% render 'icon-right-chevron' %}
+        </button>
+      </div>
+    {% endif %}
+
+    {% for block in slides %}
+      {% if block.settings.content_position == 'centered' %}
+        {% assign is_centered = true %}
+      {% else %}
+        {% assign is_centered = false %}
+      {% endif %}
+      {% assign is_priority_media = false %}
+      {% if forloop.first and is_priority_section %}
+        {% assign is_priority_media = true %}
+      {% endif %}
+      {% assign should_preload_media = is_priority_media %}
+      <div
+        data-block-id='{{ block.id }}'
+        class='tw-absolute tw-inset-0 {% if has_multiple_slides %}tw-transition-opacity tw-duration-700 tw-ease-in-out {% endif %}{% if forloop.first %}tw-opacity-100 tw-z-10{% else %}tw-opacity-0 tw-z-0{% endif %}'
+        {{ block.shopify_attributes }}
+      >
+        <div class='tw-absolute tw-z-20 tw-top-4 tw-left-4 lg:tw-top-6 lg:tw-left-10'>
+          <span class='tw-font-input-mono tw-text-2xu-white'>
+            {{ block.settings.breadcrumb_text }}
+          </span>
+        </div>
+        {% if block.settings.image != blank
+          and block.settings.mux_video == blank
+        %}
+          {% comment %} MOBILE ASSET {% endcomment %}
+          {% assign mobile_img = block.settings.mobile_image
+            | default: block.settings.tablet_image
+            | default: block.settings.image
+          %}
+          {% liquid
+            assign mobile_img_400 = mobile_img | image_url: width: 400
+            assign mobile_img_480 = mobile_img | image_url: width: 480
+            assign mobile_img_640 = mobile_img | image_url: width: 640
+            assign mobile_img_800 = mobile_img | image_url: width: 800
+            assign use_static_mobile_lcp = false
+            assign static_mobile_lcp_image = block.settings.static_mobile_lcp_image
+
+            if static_mobile_lcp_image != blank and is_priority_media
+              assign use_static_mobile_lcp = true
+              assign static_mobile_lcp_400 = static_mobile_lcp_image | image_url: width: 400
+              assign static_mobile_lcp_480 = static_mobile_lcp_image | image_url: width: 480
+              assign static_mobile_lcp_640 = static_mobile_lcp_image | image_url: width: 640
+              assign static_mobile_lcp_800 = static_mobile_lcp_image | image_url: width: 800
+            endif
+          %}
+
+          {% comment %} TABLET ASSET {% endcomment %}
+          {% assign tablet_img = block.settings.tablet_image
+            | default: block.settings.mobile_image
+            | default: block.settings.image
+          %}
+          {% liquid
+            assign tablet_img_600 = tablet_img | image_url: width: 600
+            assign tablet_img_768 = tablet_img | image_url: width: 768
+            assign tablet_img_1023 = tablet_img | image_url: width: 1023
+          %}
+
+          {% if should_preload_media %}
+            {% if use_static_mobile_lcp %}
+              {% capture static_mobile_lcp_srcset -%}
+                {{ static_mobile_lcp_400 }} 400w, {{ static_mobile_lcp_480 }} 480w, {{ static_mobile_lcp_640 }} 640w, {{ static_mobile_lcp_800 }} 800w
+              {%- endcapture %}
+              {{
+                static_mobile_lcp_800
+                | preload_tag:
+                  as: 'image',
+                  media: '(max-width: 767px)',
+                  imagesrcset: static_mobile_lcp_srcset,
+                  imagesizes: '100vw',
+                  fetchpriority: 'high'
+              }}
+            {% else %}
+              {% capture fa_mobile_lcp_srcset -%}
+                {{ mobile_img_400 }} 400w, {{ mobile_img_480 }} 480w, {{ mobile_img_640 }} 640w, {{ mobile_img_800 }} 800w
+              {%- endcapture %}
+              {{
+                mobile_img_800
+                | preload_tag:
+                  as: 'image',
+                  media: '(max-width: 767px)',
+                  imagesrcset: fa_mobile_lcp_srcset,
+                  imagesizes: '100vw',
+                  fetchpriority: 'high'
+              }}
+            {% endif %}
+            {% capture fa_desktop_lcp_srcset -%}
+              {{ block.settings.image | image_url: width: 1200 }} 1200w, 
+              {{ block.settings.image | image_url: width: 1440 }} 1440w, 
+              {{ block.settings.image | image_url: width: 1600 }} 1600w, 
+              {{ block.settings.image | image_url: width: 2000 }} 2000w, 
+              {{ block.settings.image | image_url: width: 2400 }} 2400w
+            {%- endcapture %}
+            {{
+              block.settings.image
+              | image_url: width: 1440
+              | preload_tag:
+                as: 'image',
+                media: '(min-width: 768px)',
+                imagesrcset: fa_desktop_lcp_srcset,
+                imagesizes: '100vw',
+                fetchpriority: 'high'
+            }}
+          {% endif %}
+
+          {% if block.settings.slide_link != blank %}
+            <a href='{{ block.settings.slide_link }}'>
+          {% endif %}
+
+          <picture>
+            {{- '' -}}
+            {%- comment -%}
+              Mobile: cap the hero near its rendered mobile width to avoid
+              pulling an oversized animated asset during LCP.
+              Using a separate source prevents high-DPR mobile devices from
+              pulling large desktop-sized images.
+            {%- endcomment -%}
+            {% if use_static_mobile_lcp %}
+              <source
+                media='(max-width: 767px)'
+                srcset='
+                  {{ static_mobile_lcp_400 }} 400w,
+                  {{ static_mobile_lcp_480 }} 480w,
+                  {{ static_mobile_lcp_640 }} 640w,
+                  {{ static_mobile_lcp_800 }} 800w
+                '
+                sizes='100vw'
+              >
+            {% else %}
+              <!--MOBILE-->
+              <source
+                media='(max-width: 767px)'
+                srcset='
+                  {{ mobile_img_400 }} 400w,
+                  {{ mobile_img_480 }} 480w,
+                  {{ mobile_img_640 }} 640w,
+                  {{ mobile_img_800 }} 800w
+                '
+                sizes='100vw'
+              >
+            {% endif %}
+
+            <!-- TABLET -->
+            <source
+              media='(min-width: 768px) and (max-width: 1023px)'
+              srcset='
+                {{ tablet_img_600 }} 600w,
+                {{ tablet_img_768 }} 768w,
+                {{ tablet_img_1023 }} 1023w
+              '
+              sizes='100vw'
+            >
+
+            {%- comment -%}
+              Desktop: cap homepage hero candidates to common viewport widths.
+            {%- endcomment -%}
+            <source
+              media='(min-width: 1024px)'
+              srcset='
+                {{ block.settings.image | image_url: width: 1200 }} 1200w,
+                {{ block.settings.image | image_url: width: 1440 }} 1440w,
+                {{ block.settings.image | image_url: width: 1600 }} 1600w,
+                {{ block.settings.image | image_url: width: 2000 }} 2000w,
+                {{ block.settings.image | image_url: width: 2400 }} 2400w
+              '
+              sizes='100vw'
+            >
+
+            <img
+              src='{{ block.settings.image | image_url: width: 1440 }}'
+              alt='{{ block.settings.heading }}'
+              class='tw-absolute tw-inset-0 tw-w-full tw-h-full md:tw-h-auto tw-object-cover tw-object-center md:tw-object-contain lg:tw-object-cover'
+              width='{{ block.settings.image.width }}'
+              height='{{ block.settings.image.height }}'
+              loading='{% if is_priority_media %}eager{% else %}lazy{% endif %}'
+              fetchpriority='{% if is_priority_media %}high{% else %}low{% endif %}'
+              decoding='async'
+            >
+          </picture>
+
+          {% if block.settings.slide_link != blank %}
+            </a>
+          {% endif %}
+
+          {% if use_static_mobile_lcp %}
+            <img
+              data-mobile-hero-animation
+              data-priority-media='{{ is_priority_media }}'
+              data-src='{{ mobile_img_800 }}'
+              data-srcset='{{ mobile_img_400 }} 400w, {{ mobile_img_480 }} 480w, {{ mobile_img_640 }} 640w, {{ mobile_img_800 }} 800w'
+              sizes='100vw'
+              alt=''
+              aria-hidden='true'
+              class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center tw-opacity-0 tw-transition-opacity tw-duration-700 lg:tw-hidden'
+              width='{{ mobile_img.width }}'
+              height='{{ mobile_img.height }}'
+              loading='lazy'
+              fetchpriority='low'
+              decoding='async'
+            >
+            <script data-third-party-gate='allow'>
+              (() => {
+                if (window.__twoXUMobileHeroAnimationLoader) return;
+                window.__twoXUMobileHeroAnimationLoader = true;
+
+                const loadHeroAnimation = () => {
+                  window.removeEventListener('pointerdown', loadHeroAnimation);
+                  window.removeEventListener('keydown', loadHeroAnimation);
+                  window.removeEventListener('touchstart', loadHeroAnimation);
+
+                  if (!window.matchMedia('(max-width: 767px)').matches) return;
+
+                  document
+                    .querySelectorAll('[data-mobile-hero-animation]')
+                    .forEach((image) => {
+                      if (image.dataset.loaded) return;
+                      image.dataset.loaded = 'true';
+                      image.addEventListener(
+                        'load',
+                        () => image.classList.remove('tw-opacity-0'),
+                        { once: true }
+                      );
+                      image.srcset = image.dataset.srcset;
+                      image.src = image.dataset.src;
+                    });
+                };
+
+                window.addEventListener('pointerdown', loadHeroAnimation, {
+                  once: true,
+                });
+                window.addEventListener('keydown', loadHeroAnimation, {
+                  once: true,
+                });
+                window.addEventListener('touchstart', loadHeroAnimation, {
+                  once: true,
+                  passive: true,
+                });
+
+                if (
+                  document.querySelector(
+                    '[data-mobile-hero-animation][data-priority-media="true"]'
+                  )
+                ) {
+                  const afterCriticalWindow = (callback) => {
+                    const helperReadyEvent =
+                      'theme:after-largest-contentful-paint-or-load-ready';
+                    let fallbackTimeout;
+                    let released = false;
+
+                    const afterNextPaint = (next) => {
+                      if (!window.requestAnimationFrame) {
+                        window.setTimeout(next, 0);
+                        return;
+                      }
+
+                      window.requestAnimationFrame(() => {
+                        window.requestAnimationFrame(next);
+                      });
+                    };
+
+                    const cleanup = () => {
+                      window.clearTimeout(fallbackTimeout);
+                      window.removeEventListener(
+                        helperReadyEvent,
+                        useThemeHelper
+                      );
+                      window.removeEventListener('load', fallbackRelease);
+                    };
+
+                    const release = (next) => {
+                      if (released) return;
+                      released = true;
+                      cleanup();
+                      next();
+                    };
+
+                    const fallbackRelease = () => {
+                      release(() => {
+                        afterNextPaint(callback);
+                      });
+                    };
+
+                    function useThemeHelper() {
+                      const afterLargestContentfulPaintOrLoad =
+                        window.__themeAfterLargestContentfulPaintOrLoad;
+                      if (!afterLargestContentfulPaintOrLoad) return false;
+
+                      release(() => {
+                        afterLargestContentfulPaintOrLoad(callback);
+                      });
+                      return true;
+                    }
+
+                    if (window.__themeAfterLargestContentfulPaintOrLoad) {
+                      useThemeHelper();
+                      return;
+                    }
+
+                    window.addEventListener(helperReadyEvent, useThemeHelper, {
+                      once: true,
+                    });
+
+                    if (document.readyState === 'complete') {
+                      fallbackRelease();
+                      return;
+                    }
+
+                    window.addEventListener('load', fallbackRelease, {
+                      once: true,
+                    });
+                    fallbackTimeout = window.setTimeout(fallbackRelease, 8000);
+                  };
+
+                  if (document.readyState === 'loading') {
+                    document.addEventListener(
+                      'DOMContentLoaded',
+                      () => afterCriticalWindow(loadHeroAnimation),
+                      {
+                        once: true,
+                      }
+                    );
+                  } else {
+                    afterCriticalWindow(loadHeroAnimation);
+                  }
+                }
+              })();
+            </script>
+          {% endif %}
+        {% elsif block.settings.mux_video != blank %}
+          {% liquid
+            assign mux_mobile_poster_video = block.settings.mux_mobile_video | default: block.settings.mux_video
+            assign mux_video_loading = 'viewport'
+            assign mux_video_preload = 'metadata'
+            if is_priority_media
+              assign mux_video_loading = ''
+              assign mux_video_preload = 'auto'
+            endif
+          %}
+          {% comment %}theme-check-disable RemoteAsset{% endcomment %}
+          <picture>
+            <source
+              media='(max-width: 1023px)'
+              srcset='https://image.mux.com/{{ mux_mobile_poster_video }}/thumbnail.jpg?width=400 400w, https://image.mux.com/{{ mux_mobile_poster_video }}/thumbnail.jpg?width=800 800w, https://image.mux.com/{{ mux_mobile_poster_video }}/thumbnail.jpg?width=1200 1200w'
+              sizes='100vw'
+            >
+            <source
+              media='(min-width: 1024px)'
+              srcset='https://image.mux.com/{{ block.settings.mux_video }}/thumbnail.jpg?width=1000 1000w, https://image.mux.com/{{ block.settings.mux_video }}/thumbnail.jpg?width=1600 1600w, https://image.mux.com/{{ block.settings.mux_video }}/thumbnail.jpg?width=2000 2000w'
+              sizes='100vw'
+            >
+            <img
+              src='https://image.mux.com/{{ block.settings.mux_video }}/thumbnail.jpg?width=1600'
+              alt='{{ block.settings.heading }}'
+              class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center'
+              width='{{ block.settings.image.width }}'
+              height='{{ block.settings.image.height }}'
+              loading='{% if is_priority_media %}eager{% else %}lazy{% endif %}'
+              fetchpriority='{% if is_priority_media %}high{% else %}low{% endif %}'
+              decoding='async'
+            >
+          </picture>
+          {% comment %}theme-check-enable RemoteAsset{% endcomment %}
+        {% else %}
+          <div class='tw-absolute tw-inset-0 tw-bg-gray-200 show-empty'></div>
+        {% endif %}
+
+        {% if block.settings.mux_video != blank %}
+          {% liquid
+            assign mux_desktop_video_wrapper_classes = 'tw-hidden'
+            assign mux_mobile_video_wrapper_classes = 'tw-hidden'
+            if is_priority_media
+              if block.settings.mux_mobile_video != blank
+                assign mux_desktop_video_wrapper_classes = 'tw-hidden lg:tw-block'
+                assign mux_mobile_video_wrapper_classes = 'tw-block lg:tw-hidden'
+              else
+                assign mux_desktop_video_wrapper_classes = 'tw-block'
+              endif
+            endif
+          %}
+          <div class='tw-absolute tw-inset-0 tw-overflow-hidden'>
+            <div
+              data-desktop-video
+              class='{{ mux_desktop_video_wrapper_classes }}'
+            >
+              <mux-video
+                class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center'
+                autoplay
+                loop
+                muted
+                playsinline
+                {% if mux_video_loading != blank %}
+                  loading='{{ mux_video_loading }}'
+                {% endif %}
+                preload='{{ mux_video_preload }}'
+                poster='https://image.mux.com/{{ block.settings.mux_video }}/thumbnail.jpg?width=1600'
+                data-playback-id='{{ block.settings.mux_video }}'
+              />
+            </div>
+            {% if block.settings.mux_mobile_video != blank %}
+              <div
+                data-mobile-video
+                class='{{ mux_mobile_video_wrapper_classes }}'
+              >
+                <mux-video
+                  class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center'
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  {% if mux_video_loading != blank %}
+                    loading='{{ mux_video_loading }}'
+                  {% endif %}
+                  preload='{{ mux_video_preload }}'
+                  poster='https://image.mux.com/{{ mux_mobile_poster_video }}/thumbnail.jpg?width=900'
+                  data-playback-id='{{ block.settings.mux_mobile_video }}'
+                />
+              </div>
+            {% endif %}
+          </div>
+          {% if is_priority_media %}
+            <script data-third-party-gate='allow'>
+              (() => {
+                const slide = document.currentScript.closest('[data-block-id]');
+                if (!slide) return;
+
+                const currentViewportVideo =
+                  window.innerWidth < 1024
+                    ? slide.querySelector('[data-mobile-video] mux-video')
+                    : slide.querySelector('[data-desktop-video] mux-video');
+                const video =
+                  currentViewportVideo ||
+                  slide.querySelector('[data-desktop-video] mux-video');
+
+                if (
+                  video?.dataset.playbackId &&
+                  !video.getAttribute('playback-id')
+                ) {
+                  video.setAttribute('playback-id', video.dataset.playbackId);
+                }
+              })();
+            </script>
+          {% endif %}
+        {% endif %}
+        <div class='tw-pointer-events-none tw-absolute tw-inset-0 tw-z-20 tw-flex {% if is_centered %}tw-items-center tw-justify-center{% else %}tw-items-end tw-justify-start{% endif %}'>
+          <div class='tw-px-4 lg:tw-px-12 tw-w-full'>
+            <div class='tw-flex {% if is_centered %}tw-flex-col tw-items-center tw-text-center{% else %}tw-flex-col md:tw-flex-row md:tw-justify-between{% endif %} tw-pb-12'>
+              <div class='show-empty tw-flex tw-flex-col tw-text-2xu-white {% if is_centered %}  {% else %}lg:tw-mb-0{% endif %} tw-mb-6'>
+                {% if block.settings.subheading != blank %}
+                  <p
+                    class='tw-text-lg md:tw-text-xl tw-text-2xu-white tw-font-sonar-sans tw-text-shadow-flux tw-mb-4 md:tw-mb-5 {% if text_contrast_backgrounds_enabled %}tw-bg-2xu-black tw-px-4 tw-py-1 tw-w-fit {% if is_centered %}tw-self-center{% else %}tw-self-start{% endif %}{% endif %}'
+                    data-text-contrast-background
+                  >
+                    {{ block.settings.subheading }}
+                  </p>
+                {% endif %}
+                {% if block.settings.heading != blank %}
+                  <h2
+                    class='tw-text-3xl md:tw-text-{{ block.settings.heading-level }} tw-leading-tight tw-font-sonar-sans {% if text_contrast_backgrounds_enabled %}tw-bg-2xu-black tw-px-4 md:tw-px-6 tw-py-2 tw-w-fit {% if is_centered %}tw-self-center{% else %}tw-self-start{% endif %}{% endif %}'
+                    data-text-contrast-background
+                  >
+                    {{ block.settings.heading }}
+                  </h2>
+                {% endif %}
+              </div>
+              <div class='tw-pointer-events-auto tw-flex tw-gap-2 tw-items-end md:tw-justify-end tw-shrink'>
+                {% if block.settings.button_1_text
+                  and block.settings.button_1_link
+                %}
+                  <a
+                    href='{{ block.settings.button_1_link }}'
+                    class='tw-bg-[var(--bg)] tw-text-[var(--text-color)] tw-px-5 md:tw-px-10 tw-py-2 md:tw-py-3 tw-rounded md:tw-font-medium tw-text-xs md:tw-text-sm tw-font-euclid tw-whitespace-nowrap tw-transition-colors hover:tw-bg-[var(--hover-bg)] hover:tw-text-[var(--hover-text)]'
+                    style='
+                      --bg: {{ block.settings.button_1_bg }};
+                      --hover-bg: {{ block.settings.button_1_bgHover }};
+                      --text-color: {{ block.settings.button_1_text_color }};
+                      --hover-text:{{ block.settings.button_1_text_colorHover }};
+                    '
+                  >
+                    {{ block.settings.button_1_text }}
+                  </a>
+                {% endif %}
+                {% if block.settings.button_2_text
+                  and block.settings.button_2_link
+                %}
+                  <a
+                    href='{{ block.settings.button_2_link }}'
+                    class='tw-bg-[var(--bg)] tw-text-[var(--text-color)] tw-px-5 md:tw-px-10 tw-py-2 md:tw-py-3 tw-rounded md:tw-font-medium tw-text-xs md:tw-text-sm tw-font-euclid tw-whitespace-nowrap tw-transition-colors hover:tw-bg-[var(--hover-bg)] hover:tw-text-[var(--hover-text)]'
+                    style='
+                      --bg: {{ block.settings.button_2_bg }};
+                      --hover-bg: {{ block.settings.button_2_bgHover }};
+                      --text-color: {{ block.settings.button_2_text_color }};
+                      --hover-text:{{ block.settings.button_2_text_colorHover }};
+                    '
+                  >
+                    {{ block.settings.button_2_text }}
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if should_render_hero_script %}
+  <script data-third-party-gate='allow'>
+    (() => {
+      function initHero() {
+        let autoSlideInterval;
+        let active = 0;
+        let touchStartX = null;
+        let touchEndX = null;
+        let mouseDownX  = null;
+        let mouseUpX = null;
+        const section = document.querySelector('[data-section-id="{{ section.id }}"]');
+        if (!section) return;
+        const slides = section.querySelectorAll('[data-block-id]');
+        if (!slides.length) return;
+        const prevButton = section.querySelector('[data-previous]');
+        const nextButton = section.querySelector('[data-next]');
+
+        // Handle playing of videos that are on the first active slide
+        const videoWrapper = slides[0].querySelector('[data-desktop-video]');
+        if (videoWrapper) {
+          const video = videoWrapper.querySelector('mux-video');
+          video.addEventListener('canplay', function() {
+            videoWrapper.classList.remove('tw-hidden');
+            videoWrapper.classList.add('tw-hidden', 'lg:tw-block');
+            video.play();
+          });
+          const hasMobileVideo = !!slides[0].querySelector('[data-mobile-video]');
+          if ((window.innerWidth >= 1024 || !hasMobileVideo) && !video.getAttribute('playback-id')) {
+            video.setAttribute('playback-id', video.dataset.playbackId);
+          }
+        }
+        const mobileVideoWrapper = slides[0].querySelector('[data-mobile-video]');
+        if (mobileVideoWrapper) {
+          const mobileVideo = mobileVideoWrapper.querySelector('mux-video');
+          mobileVideo.addEventListener('canplay', function() {
+            mobileVideoWrapper.classList.remove('tw-hidden');
+            mobileVideoWrapper.classList.add('tw-block', 'lg:tw-hidden');
+            mobileVideo.play();
+          });
+          if (window.innerWidth < 1024 && !mobileVideo.getAttribute('playback-id')) {
+            mobileVideo.setAttribute('playback-id', mobileVideo.dataset.playbackId);
+          }
+        }
+
+        function resetAutoSlide() {
+          if ({{ section.settings.slide_duration }} > 0 && slides.length > 1 && !window.Shopify?.designMode) {
+            clearInterval(autoSlideInterval);
+            autoSlideInterval = setInterval(function() {
+              if (nextButton) {
+                setActive(active === slides.length - 1 ? 0 : active + 1);
+              }
+            }, {{ section.settings.slide_duration | times: 1000 }});
+          }
+        }
+
+        function setActive(idx) {
+          active = idx;
+          slides.forEach(function(slide, i) {
+            const videoWrapper = slide.querySelector('[data-desktop-video]');
+            const mobileVideoWrapper = slide.querySelector('[data-mobile-video]');
+            if (i === active) {
+              slide.classList.add('tw-opacity-100', 'tw-z-10');
+              slide.classList.remove('tw-opacity-0', 'tw-z-0');
+              if (videoWrapper) {
+                const video = videoWrapper.querySelector('mux-video');
+                if (video) {
+                  if (window.innerWidth >= 1024 && !video.getAttribute('playback-id')) {
+                    video.setAttribute('playback-id', video.dataset.playbackId);
+                  }
+                  video.play();
+                }
+              }
+              if (mobileVideoWrapper) {
+                const mobileVideo = mobileVideoWrapper.querySelector('mux-video');
+                if (mobileVideo) {
+                  if (window.innerWidth < 1024 && !mobileVideo.getAttribute('playback-id')) {
+                    mobileVideo.setAttribute('playback-id', mobileVideo.dataset.playbackId);
+                  }
+                  mobileVideo.play();
+                }
+              }
+            } else {
+              slide.classList.add('tw-opacity-0', 'tw-z-0');
+              slide.classList.remove('tw-opacity-100', 'tw-z-10');
+              if (videoWrapper) {
+                const video = videoWrapper.querySelector('mux-video');
+                if (video) {
+                  video.pause();
+                  video.currentTime = 0;
+                }
+              }
+              if (mobileVideoWrapper) {
+                const mobileVideo = mobileVideoWrapper.querySelector('mux-video');
+                if (mobileVideo) {
+                  mobileVideo.pause();
+                  mobileVideo.currentTime = 0;
+                }
+              }
+            }
+          });
+        }
+
+        function handleBlockSelect(event) {
+          const blockId = event.target.closest('[data-block-id]')?.getAttribute('data-block-id');
+          if (blockId) {
+            const index = Array.from(slides).findIndex(slide => slide.getAttribute('data-block-id') === blockId);
+            if (index !== -1) {
+              setActive(index);
+            }
+          }
+        }
+
+        function handleTouchStart(e) {
+          touchStartX = e.touches[0].clientX;
+          touchEndX = null;
+        }
+
+        function handleTouchMove(e) {
+          touchEndX = e.touches[0].clientX;
+        }
+
+        function handleTouchEnd(e) {
+          if (touchStartX === null || touchEndX === null) return;
+          const touchDiff = touchStartX - touchEndX;
+          if (Math.abs(touchDiff) > 50) {
+            if (touchDiff > 0) {
+              setActive(active === slides.length - 1 ? 0 : active + 1);
+            } else {
+              setActive(active === 0 ? slides.length - 1 : active - 1);
+            }
+            resetAutoSlide();
+          }
+          touchStartX = null;
+          touchEndX = null;
+        }
+
+        function handleMouseDown(e) {
+          mouseDownX = e.clientX;
+          mouseUpX = null;
+        }
+
+        function handleMouseMove(e) {
+          if (mouseDownX !== null) {
+            mouseUpX = e.clientX;
+          }
+        }
+
+        function handleMouseUp() {
+          if (mouseDownX !== null && mouseUpX !== null) {
+            const distance = mouseDownX - mouseUpX;
+            if (Math.abs(distance) > 50) {
+              if (distance > 0) {
+                setActive(active === slides.length - 1 ? 0 : active + 1);
+              } else {
+                setActive(active === 0 ? slides.length - 1 : active - 1);
+              }
+              resetAutoSlide();
+            }
+          }
+          mouseDownX = null;
+          mouseUpX = null;
+        }
+
+        if (slides.length > 1) {
+          resetAutoSlide();
+
+          if (prevButton) {
+            prevButton.addEventListener('click', function(e) {
+              if (e) e.preventDefault();
+              setActive(active === 0 ? slides.length - 1 : active - 1);
+              resetAutoSlide();
+            });
+          }
+          if (nextButton) {
+            nextButton.addEventListener('click', function(e) {
+              if (e) e.preventDefault();
+              setActive(active === slides.length - 1 ? 0 : active + 1);
+              resetAutoSlide();
+            });
+          }
+
+          section.addEventListener('touchstart', handleTouchStart);
+          section.addEventListener('touchmove', handleTouchMove);
+          section.addEventListener('touchend', handleTouchEnd);
+
+          section.addEventListener('mousedown', handleMouseDown);
+          section.addEventListener('mousemove', handleMouseMove);
+          section.addEventListener('mouseup', handleMouseUp);
+          section.addEventListener('mouseleave', handleMouseUp);
+        }
+        document.addEventListener('shopify:block:select', handleBlockSelect);
+      }
+
+      initHero();
+    })();
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "F.A. Hero",
+  "settings": [
+    {
+      "type": "number",
+      "id": "slide_duration",
+      "label": "Slide Duration (seconds)",
+      "default": 5,
+      "info": "Set to 0 to disable auto-slide"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Slide",
+      "settings": [
+        {
+          "type": "text",
+          "id": "breadcrumb_text",
+          "label": "Breadcrumb Text"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Add an image even when using video for better mobile performance."
+        },
+        {
+          "type": "image_picker",
+          "id": "tablet_image",
+          "label": "Tablet",
+          "info": "Add an image even when using video for better mobile performance."
+        },
+        {
+          "type": "image_picker",
+          "id": "mobile_image",
+          "label": "Mobile Image",
+          "info": "Optional mobile-specific image, falls back to desktop image if not set"
+        },
+        {
+          "type": "image_picker",
+          "id": "static_mobile_lcp_image",
+          "label": "Static mobile LCP poster",
+          "info": "Required when the mobile image is an animated GIF. Used for first paint before the animated mobile image loads."
+        },
+        {
+          "type": "text",
+          "id": "mux_video",
+          "label": "Mux Video",
+          "info": "Upload your video to Mux and add the playback ID."
+        },
+        {
+          "type": "text",
+          "id": "mux_mobile_video",
+          "label": "Mux Mobile Video",
+          "info": "Upload your mobile video to Mux and add the playback ID here."
+        },
+        {
+          "type": "url",
+          "id": "slide_link",
+          "label": "Slide Link"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading"
+        },
+        {
+          "type": "select",
+          "id": "heading-level",
+          "label": "Heading Level",
+          "options": [
+            {
+              "value": "7xl",
+              "label": "1"
+            },
+            {
+              "value": "5xl",
+              "label": "2"
+            },
+            {
+              "value": "3xl",
+              "label": "3"
+            }
+          ],
+          "default": "7xl"
+        },
+        {
+          "type": "text",
+          "id": "subheading",
+          "label": "Subheading"
+        },
+        {
+          "type": "header",
+          "content": "Button 1"
+        },
+        {
+          "type": "text",
+          "id": "button_1_text",
+          "label": "Button 1 Text"
+        },
+        {
+          "type": "color",
+          "id": "button_1_bg",
+          "label": "Button 1 Background",
+          "default": "#FFFFFF"
+        },
+        {
+          "type": "color",
+          "id": "button_1_bgHover",
+          "label": "Button 1 Hover",
+          "default": "#FFFFFF"
+        },
+        {
+          "type": "color",
+          "id": "button_1_text_color",
+          "label": "Button 1 Text Color",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "button_1_text_colorHover",
+          "label": "Button 1 Text Hover",
+          "default": "#000000"
+        },
+        {
+          "type": "url",
+          "id": "button_1_link",
+          "label": "Button 1 Link"
+        },
+        {
+          "type": "header",
+          "content": "Button 2"
+        },
+        {
+          "type": "text",
+          "id": "button_2_text",
+          "label": "Button 2 Text"
+        },
+        {
+          "type": "color",
+          "id": "button_2_bg",
+          "label": "Button Background",
+          "default": "#FFFFFF"
+        },
+        {
+          "type": "color",
+          "id": "button_2_bgHover",
+          "label": "Button 2 Hover",
+          "default": "#FFFFFF"
+        },
+        {
+          "type": "color",
+          "id": "button_2_text_color",
+          "label": "Button Text",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "button_2_text_colorHover",
+          "label": "Button 2 Text Hover",
+          "default": "#000000"
+        },
+        {
+          "type": "url",
+          "id": "button_2_link",
+          "label": "Button 2 Link"
+        },
+        {
+          "type": "header",
+          "content": "Styling"
+        },
+        {
+          "type": "select",
+          "id": "content_position",
+          "label": "Content Position",
+          "options": [
+            {
+              "value": "centered",
+              "label": "Centered"
+            },
+            {
+              "value": "left",
+              "label": "Bottom Left"
+            }
+          ],
+          "default": "left"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "category": "Homepage Section",
+      "name": "F.A. Hero"
+    }
+  ]
+}
+{% endschema %}

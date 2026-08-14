@@ -1,0 +1,1 @@
+const o=t=>{t&&(window._klOnsite=window._klOnsite||[],window._klOnsite.push(["openForm",t]))};document.addEventListener("click",t=>{const e=t.target.closest(".footer [data-klaviyo-form-id]");e&&(t.preventDefault(),o(e.dataset.klaviyoFormId))});

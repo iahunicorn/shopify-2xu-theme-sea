@@ -1,0 +1,744 @@
+<!doctype html>
+<html
+  class='no-js{% unless settings.enable_text_contrast_backgrounds == false %} theme-text-contrast-backgrounds-enabled{% else %} theme-text-contrast-backgrounds-disabled{% endunless %}'
+  lang='{{ request.locale.iso_code }}'
+>
+  <head>
+    {%- liquid
+      assign current_country_code = localization.country.iso_code | upcase
+      assign use_tagalys_search = false
+      if settings.tagalys_api_key != blank and settings.tagalys_api_server != blank and settings.tagalys_storefront_access_token != blank and settings.tagalys_my_shopify_domain != blank
+        assign use_tagalys_search = true
+      endif
+      assign should_load_predictive_search = false
+      unless use_tagalys_search
+        assign should_load_predictive_search = true
+      endunless
+    -%}
+    <meta charset='utf-8'>
+    {% render 'theme-revision' %}
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <meta
+      name='viewport'
+      content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'
+    >
+    {%- if template.name == 'search' and use_tagalys_search -%}
+      {% comment %}theme-check-disable RemoteAsset, AssetPreload{% endcomment %}
+      <link
+        rel='preconnect'
+        href='https://storage.googleapis.com'
+      >
+      <link
+        rel='preconnect'
+        href='{{ settings.tagalys_api_server | escape }}'
+      >
+      <link
+        rel='preload'
+        href='https://storage.googleapis.com/tagalys-public-assets/api-connector-3.0.6.min.js'
+        as='script'
+      >
+      {% comment %}theme-check-enable RemoteAsset, AssetPreload{% endcomment %}
+    {%- endif -%}
+    <script>
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'auto';
+      }
+    </script>
+    <style>
+      geo-location-modal {
+        display: block;
+        height: 0;
+        overflow: visible;
+      }
+
+      cart-drawer.drawer,
+      .drawer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100%;
+        visibility: hidden;
+      }
+
+      #shopify-section-topbar {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 40px;
+        z-index: 50;
+      }
+
+      .topbar {
+        background-color: var(--c-topbar-background-color, #000);
+        min-height: 40px;
+      }
+
+      .topbar__inner,
+      .topbar__inner .swiper,
+      .topbar__inner .swiper-wrapper {
+        min-height: 40px;
+      }
+
+      .topbar__item {
+        min-height: 40px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .visually-hidden {
+        position: absolute !important;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        clip: rect(0 0 0 0);
+        word-wrap: normal !important;
+      }
+
+      #shopify-section-header {
+        grid-column: 1;
+        grid-row: 2;
+        height: 56px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+      }
+
+      #MainContent {
+        grid-column: 1;
+        grid-row: 3;
+      }
+
+      #shopify-section-footer {
+        grid-column: 1;
+        grid-row: 4;
+      }
+
+      .header-wrapper {
+        display: block;
+        position: relative;
+        background: #fff;
+      }
+
+      .header {
+        display: grid;
+        grid-template-areas: 'heading icons';
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 16px;
+        background: #fff;
+        box-sizing: border-box;
+      }
+
+      .header__inline-menu,
+      .sub_menu_default,
+      .MegaMenu {
+        display: none;
+      }
+
+      .menu-drawer,
+      .menu-drawer__submenu {
+        position: absolute;
+        visibility: hidden;
+        overflow: hidden;
+      }
+
+      .menu-drawer {
+        top: 100%;
+        left: 0;
+        width: 100vw;
+        height: 0;
+      }
+
+      #shopify-section-header .menu-drawer {
+        right: 0;
+        left: auto;
+      }
+
+      .header__heading,
+      .header__heading-link {
+        grid-area: heading;
+        justify-self: start;
+        line-height: 0;
+      }
+
+      .header__heading-link {
+        display: inline-block;
+        padding: 0;
+        text-decoration: none;
+      }
+
+      .header__heading-logo {
+        display: block;
+        width: 84px;
+        max-width: 100%;
+        height: auto;
+      }
+
+      .header__icons {
+        display: flex;
+        grid-area: icons;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .header__icon,
+      .header__icon:not(.header__icon--summary),
+      .header__icon span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .header__icon,
+      .header__icon svg,
+      .header__search-button .icon {
+        width: 24px;
+        height: 24px;
+      }
+
+      .header__icon {
+        padding: 0;
+      }
+
+      .header__icon--location,
+      .header__icon--account {
+        display: none;
+      }
+
+      .header__icon--cart,
+      .header__icon--menu-wrapper {
+        margin-left: 18px;
+      }
+
+      .header__search-button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        appearance: none;
+        background: transparent;
+      }
+
+      search-bar {
+        display: block;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+      }
+
+      #placeholder-search-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        appearance: none;
+        background: transparent;
+        color: #353332;
+        line-height: 0;
+      }
+
+      #placeholder-search-button.header__icon-desktop {
+        display: none;
+      }
+
+      #placeholder-search-button .icon {
+        width: 24px;
+        height: 24px;
+      }
+
+      @media screen and (min-width: 1171px) {
+        #shopify-section-header {
+          height: 80px;
+        }
+
+        .header {
+          grid-template-areas: 'heading navigation icons';
+          grid-template-columns: auto auto 1fr;
+          column-gap: 24px;
+          padding: 0 32px;
+          max-width: 100%;
+          margin: 0;
+        }
+
+        .header__inline-menu {
+          display: block;
+          grid-area: navigation;
+        }
+
+        .header__heading-logo {
+          width: 96px;
+          max-width: 100%;
+          height: auto;
+        }
+
+        .header__icon--menu-wrapper {
+          display: none !important;
+        }
+
+        #placeholder-search-button.header__icon-desktop {
+          display: flex;
+        }
+
+        .header__search-button.mobile {
+          display: none;
+        }
+
+        .header__icon--location,
+        .header__icon--account {
+          display: flex;
+        }
+
+        .header__menu-item {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 29px 16px;
+          color: #1c1714;
+          text-decoration: none;
+        }
+      }
+
+      @media screen and (min-width: 768px) {
+        header .container {
+          max-width: 100%;
+          padding-left: 32px;
+          padding-right: 32px;
+        }
+      }
+    </style>
+    <meta name='theme-color' content=''>
+    <link rel='canonical' href='{{ canonical_url }}'>
+    {% comment %}theme-check-disable RemoteAsset{% endcomment %}
+    <link rel='dns-prefetch' href='https://a.klaviyo.com'>
+    <link rel='dns-prefetch' href='https://static.klaviyo.com'>
+    <link rel='dns-prefetch' href='https://www.googletagmanager.com'>
+    <link rel='dns-prefetch' href='https://connect.facebook.net'>
+    {% comment %}theme-check-enable RemoteAsset{% endcomment %}
+    {% comment %}
+      Prefetch the next page's HTML on pointer intent (hover/touch) for
+      product and collection links. Prefetch only — never prerender — so
+      analytics, inventory, and personalization are untouched; unsupported
+      browsers ignore the rule set, and Chrome disables it on Data Saver.
+    {% endcomment %}
+    <script type='speculationrules'>
+      {
+        "prefetch": [
+          {
+            "where": {
+              "or": [
+                { "href_matches": "/products/*" },
+                { "href_matches": "/collections/*" }
+              ]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
+    {%- if settings.favicon != blank -%}
+      <link
+        rel='icon'
+        type='image/png'
+        href='{{ settings.favicon | image_url: width: 32, height: 32 }}'
+      >
+    {%- endif -%}
+    {%- render 'collection-lcp-preload' -%}
+    {%- render 'pdp-lcp-preload' -%}
+    {%- render 'critical-font-preloads' -%}
+
+    {%- liquid
+      assign suppress_shopify_font_preconnect = false
+      if template.name == 'index' or template.name == 'collection' or template.name == 'product'
+        assign suppress_shopify_font_preconnect = true
+      endif
+      assign uses_shopify_font_origin = true
+      if settings.type_header_font.system? and settings.type_body_font.system?
+        assign uses_shopify_font_origin = false
+      endif
+    -%}
+    {%- if uses_shopify_font_origin
+      and suppress_shopify_font_preconnect == false
+    -%}
+      <link rel='preconnect' href='https://fonts.shopifycdn.com' crossorigin>
+    {%- endif -%}
+
+    <title>
+      {{ page_title }}
+      {%- if current_tags %}
+        &ndash; tagged "{{ current_tags | join: ', ' }}"
+      {%- endif -%}
+      {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
+      {%- unless page_title contains shop.name %}
+        &ndash; {{ shop.name -}}
+      {%- endunless -%}
+    </title>
+
+    {% if page_description %}
+      <meta name='description' content='{{ page_description | escape }}'>
+    {% endif %}
+
+    {% render 'meta-tags' %}
+    {% liquid
+      assign defer_global_css = false
+      assign defer_tailwind_css = false
+      if template.name == 'index' or template.name == 'collection' or template.name == 'product'
+        assign defer_global_css = true
+        assign defer_tailwind_css = true
+      endif
+    %}
+
+    <script src='{{ 'global.js' | asset_url }}' defer='defer'></script>
+    {%- render 'third-party-gate-runtime' -%}
+    {{ content_for_header }}
+
+    {%- render 'homepage-critical-css' -%}
+    {%- render 'collection-critical-css' -%}
+    {%- render 'pdp-critical-css' -%}
+    {% if defer_global_css %}
+      <link
+        rel='stylesheet'
+        href='{{ 'base.css' | asset_url }}'
+        media='print'
+        fetchpriority='low'
+        onload="this.media='all'"
+      >
+      <noscript>{{ 'base.css' | asset_url | stylesheet_tag }}</noscript>
+    {% else %}
+      {{ 'base.css' | asset_url | stylesheet_tag }}
+    {% endif %}
+    <link
+      rel='stylesheet'
+      href='{{ 'section-card.css' | asset_url }}'
+      media='print'
+      fetchpriority='low'
+      onload="this.media='all'"
+    >
+    <noscript>{{ 'section-card.css' | asset_url | stylesheet_tag }}</noscript>
+
+    {%- render 'theme-settings' -%}
+
+    {%- render 'theme-styles' -%}
+
+    {%- if template contains 'account' -%}
+      {{ 'account.css' | asset_url | stylesheet_tag }}
+    {% endif %}
+
+    {%- if should_load_predictive_search -%}
+      <link
+        rel='stylesheet'
+        href='{{ 'component-predictive-search.css' | asset_url }}'
+        media='print'
+        fetchpriority='low'
+        onload="this.media='all'"
+      >
+    {%- endif -%}
+
+    <script>
+      document.documentElement.className =
+        document.documentElement.className.replace('no-js', 'js');
+      if (Shopify.designMode) {
+        document.documentElement.classList.add('shopify-design-mode');
+      }
+    </script>
+    {% if defer_tailwind_css %}
+      <link
+        rel='stylesheet'
+        href='{{ 'tailwind.css' | asset_url }}'
+        media='print'
+        fetchpriority='low'
+        onload="this.media='all'"
+      >
+      <noscript>{{ 'tailwind.css' | asset_url | stylesheet_tag }}</noscript>
+    {% else %}
+      {{ 'tailwind.css' | asset_url | stylesheet_tag }}
+    {% endif %}
+    {% liquid
+      # Relative to entrypointsDir
+      render 'vite-tag' with 'theme.css', preload_stylesheet: true
+      render 'vite-tag' with 'theme.js'
+      if template.name == 'index' or template.name == 'page'
+        echo '<!-- page entrypoint -->'
+        render 'vite-tag' with 'page.js'
+      endif
+    %}
+    <script>
+      if (Shopify.designMode) {
+        window.markerConfig = {
+          project: '67186d1a9a04f3051106d712',
+          source: 'snippet',
+        };
+
+        !(function (e, r, a) {
+          if (!e.__Marker) {
+            e.__Marker = {};
+            var t = [],
+              n = { __cs: t };
+            [
+              'show',
+              'hide',
+              'isVisible',
+              'capture',
+              'cancelCapture',
+              'unload',
+              'reload',
+              'isExtensionInstalled',
+              'setReporter',
+              'clearReporter',
+              'setCustomData',
+              'on',
+              'off',
+            ].forEach(function (e) {
+              n[e] = function () {
+                var r = Array.prototype.slice.call(arguments);
+                r.unshift(e), t.push(r);
+              };
+            }),
+              (e.Marker = n);
+            var s = r.createElement('script');
+            (s.async = 1), (s.src = 'https://edge.marker.io/latest/shim.js');
+            var i = r.getElementsByTagName('script')[0];
+            i.parentNode.insertBefore(s, i);
+          }
+        })(window, document);
+      }
+    </script>
+    {% comment %}
+      {% for language in localization.available_languages %}
+        <link
+          rel='alternate'
+          hreflang='{{ language.iso_code }}'
+          href='{{ canonical_url }}'
+        >
+      {% endfor %}
+    {% endcomment %}
+    {% render 'hreflang' %}
+  </head>
+
+  <body
+    class='
+      gradient page-{{ template.name | handle }}
+      {% if cart == empty %}cart-empty{% endif %}
+    '
+  >
+    <geo-location-modal
+      data-shop-country='{{ current_country_code | escape }}'
+      data-available-countries='{{ localization.available_countries | json }}'
+      data-countries-list='
+        [
+          {% for country in settings.countries %}
+            {
+              "name": "{{ country.full_name }}",
+              "code": "{{ country.iso_code }}",
+              "currency": "{{ country.currency }}",
+              "flag": "{{ country.flag | image_url }}",
+              "link": "{{ country.link }}",
+              "allocations": {% if country.allocations %}{{ country.allocations }}{% else %}[]{% endif %}
+            }{% unless forloop.last %},{% endunless %}
+          {% endfor %}
+        ]
+      '
+      data-default-country='
+        {
+          "name": "{{ settings.default_localisation_country.full_name }}",
+          "code": "{{ settings.default_localisation_country.iso_code }}",
+          "currency": "{{ settings.default_localisation_country.currency }}",
+          "flag": "{{ settings.default_localisation_country.flag | image_url }}",
+          "link": "{{ settings.default_localisation_country.link }}",
+          "allocations": {% if settings.default_localisation_country.allocations %}{{ settings.default_localisation_country.allocations }}{% else %}[]{% endif %}
+        }
+      '
+      data-labels='
+        {
+          "current": "{{ settings.localisation_current_label  | escape}}",
+          "suggested": "{{ settings.localisation_suggested_label | escape }}",
+          "current_location_heading": "{{ settings.localisation_current_location_heading  | escape}}",
+          "select_country_heading": "{{ settings.localisation_select_country_heading  | escape}}",
+          "choose_destination_button_text": "{{ settings.localisation_choose_destination_button_text | escape }}"
+        }
+      '
+    ></geo-location-modal>
+    {% comment %}theme-check-disable{% endcomment %}
+    <script>
+      window.KlarnaThemeGlobals = {};
+
+      {% case template.name %}
+        {% when "product" %}
+          {% if product.first_available_variant.price %}
+              window.KlarnaThemeGlobals.data_purchase_amount = {{ product.first_available_variant.price }};
+          {% endif %}
+          {% comment %}
+            Klarna's on-site messaging matches the selected variant by id and
+            reads its price fields; the full variant objects were ~17KB of
+            document on multi-variant PDPs.
+          {% endcomment %}
+          window.KlarnaThemeGlobals.productVariants = [{% for variant in product.variants %}{"id":{{ variant.id }},"price":{{ variant.price | json }},"compare_at_price":{{ variant.compare_at_price | json }},"available":{{ variant.available | json }}}{% unless forloop.last %},{% endunless %}{% endfor %}];
+        {% when "cart" %}
+            window.KlarnaThemeGlobals.data_purchase_amount = {{ cart.total_price }};
+      {% endcase %}
+      {% if template.name == 'product' or template.name == 'cart' %}
+        (function () {
+          var snapshot = function () {
+            window.KlarnaThemeGlobals.documentCopy = document.cloneNode(true);
+          };
+
+          if (document.readyState === 'complete') {
+            snapshot();
+          } else {
+            window.addEventListener(
+              'load',
+              function () {
+                if ('requestIdleCallback' in window) {
+                  requestIdleCallback(snapshot, { timeout: 3000 });
+                } else {
+                  setTimeout(snapshot, 0);
+                }
+              },
+              { once: true }
+            );
+          }
+        })();
+      {% endif %}
+    </script>
+
+    {% comment %}theme-check-enable{% endcomment %}
+
+    <a class='skip-to-content-link button visually-hidden' href='#MainContent'>
+      {{ 'accessibility.skip_to_text' | t }}
+    </a>
+
+    {%- if settings.cart_type == 'drawer' -%}
+      {%- render 'cart-drawer' -%}
+    {%- endif -%}
+
+    {% section 'topbar' %}
+    {% section 'topbar-utility' %}
+    {% section 'header' %}
+    {% section 'header-floating' %}
+    <main
+      id='MainContent'
+      class='content-for-layout focus-none'
+      role='main'
+      tabindex='-1'
+    >
+      {%- capture third_party_content_for_layout -%}
+        {{ content_for_layout }}
+      {%- endcapture -%}
+      {%- render 'third-party-gate-content',
+        content: third_party_content_for_layout,
+        location: 'layout',
+        mode: 'layout'
+      -%}
+    </main>
+    {%- capture third_party_body_content -%}
+      {% render 'klaviyo-back-in-stock' %}
+      {% render 'stockinstore' %}
+    {%- endcapture -%}
+    {%- render 'third-party-gate-content',
+      content: third_party_body_content,
+      location: 'body'
+    -%}
+    {% section 'footer' %}
+    {% section 'footer-modern' %}
+
+    <ul hidden>
+      <li id='a11y-refresh-page-message'>
+        {{ 'accessibility.refresh_page' | t }}
+      </li>
+      <li id='a11y-new-window-message'>
+        {{ 'accessibility.link_messages.new_window' | t }}
+      </li>
+    </ul>
+
+    <script>
+      window.shopUrl = '{{ request.origin }}';
+      window.routes = {
+        cart_add_url: '{{ routes.cart_add_url }}',
+        cart_change_url: '{{ routes.cart_change_url }}',
+        cart_update_url: '{{ routes.cart_update_url }}',
+        cart_url: '{{ routes.cart_url }}',
+        predictive_search_url: '{{ routes.predictive_search_url }}',
+      };
+
+      window.cartStrings = {
+        error: `{{ 'sections.cart.cart_error' | t }}`,
+        quantityError: `{{ 'sections.cart.cart_quantity_error_html' | t: quantity: '[quantity]' }}`,
+      };
+
+      window.variantStrings = {
+        addToCart: `{{ 'products.product.add_to_cart' | t }}`,
+        soldOut: `{{ 'products.product.sold_out' | t }}`,
+        unavailable: `{{ 'products.product.unavailable' | t }}`,
+      };
+
+      window.accessibilityStrings = {
+        imageAvailable: `{{ 'products.product.media.image_available' | t: index: '[index]' }}`,
+        shareSuccess: `{{ 'general.share.success_message' | t }}`,
+        pauseSlideshow: `{{ 'sections.slideshow.pause_slideshow' | t }}`,
+        playSlideshow: `{{ 'sections.slideshow.play_slideshow' | t }}`,
+      };
+    </script>
+
+    {%- assign skip_legacy_predictive_search = false -%}
+    {%- if template.name == 'index' -%}
+      {%- assign skip_legacy_predictive_search = true -%}
+    {%- endif -%}
+    {%- if skip_legacy_predictive_search == false -%}
+      {%- if should_load_predictive_search -%}
+        <script
+          src='{{ 'predictive-search.js' | asset_url }}'
+          defer='defer'
+        ></script>
+      {%- endif -%}
+    {%- endif -%}
+
+    {%- if template == 'customers/addresses' -%}
+      <script
+        src='{{ 'shopify_common.js' | shopify_asset_url }}'
+        defer
+      ></script>
+      <script src='{{ 'customer_area.js' | shopify_asset_url }}' defer></script>
+    {%- endif -%}
+
+    {%- render 'theme-scripts' -%}
+    {%- render 'icon-paths' -%}
+    {%- section 'color-swatches' -%}
+
+    {%- capture third_party_footer_content -%}
+      {% render 'forter-script' %}
+    {%- endcapture -%}
+    {%- render 'third-party-gate-content',
+      content: third_party_footer_content,
+      location: 'body'
+    -%}
+  </body>
+
+  <script>
+    (function () {
+      var REDIRECT_PATH = '/pages/preferences';
+
+      var selector =
+          '#create_customer, form[action$="/account"][method="post"]',
+        $form = document.querySelectorAll(selector)[0];
+
+      if ($form) {
+        $redirect = document.createElement('input');
+        $redirect.setAttribute('name', 'return_to');
+        $redirect.setAttribute('type', 'hidden');
+        $redirect.value = REDIRECT_PATH;
+        $form.appendChild($redirect);
+      }
+    })();
+  </script>
+</html>

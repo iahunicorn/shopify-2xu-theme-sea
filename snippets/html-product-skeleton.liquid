@@ -1,0 +1,319 @@
+{%- if product == blank -%}
+  {%- render 'html-product-card-skeleton' -%}
+{%- else -%}
+  {% liquid
+    assign featured_image_255 = product.featured_image | image_url: width: 255
+    assign featured_image_330 = product.featured_image | image_url: width: 330
+    assign featured_image_510 = product.featured_image | image_url: width: 510
+    assign featured_image_660 = product.featured_image | image_url: width: 660
+    assign featured_image_720 = product.featured_image | image_url: width: 720
+    assign requested_image_loading = image_loading
+    assign requested_image_fetchpriority = image_fetchpriority
+    assign requested_image_sizes = image_sizes
+    assign image_loading = requested_image_loading | default: 'lazy'
+    assign image_fetchpriority = requested_image_fetchpriority | default: 'low'
+    assign image_sizes = requested_image_sizes | default: '(min-width: 1024px) calc((100vw - 120px) / 4), calc((100vw - 40px) / 2)'
+    if requested_image_loading == blank and index < 4
+      assign image_loading = 'eager'
+    endif
+    if requested_image_fetchpriority == blank and image_loading == 'eager'
+      assign image_fetchpriority = 'high'
+    endif
+    assign compare_at_price = product.selected_or_first_available_variant.compare_at_price
+    assign price = product.selected_or_first_available_variant.price
+    assign stitched_products = null
+    assign has_colour_option = false
+    for option in product.options_with_values
+      assign downcase_option_name = option.name | downcase
+      if downcase_option_name == 'color' or downcase_option_name == 'colour'
+        assign has_colour_option = true
+        break
+      endif
+    endfor
+    if has_colour_option
+      for collection in product.collections
+        assign collection_handle_parts = collection.handle | split: '-'
+        if collection_handle_parts[0] == 'stitch'
+          assign stitched_products = collection.products
+          break
+        endif
+      endfor
+    endif
+    assign display_price = product.price
+    assign display_compare_at_price = product.compare_at_price
+    assign short_description = product.metafields.custom.short_description.value
+    assign size_option_index = -1
+    for option_name in product.options
+      assign option_lower = option_name | downcase
+      if option_lower == 'size' or option_lower == 'sizes'
+        assign size_option_index = forloop.index0
+        break
+      endif
+    endfor
+    assign size_count = 0
+    if size_option_index >= 0
+      for variant in product.variants
+        assign size_count = size_count | plus: 1
+      endfor
+    endif
+  %}
+  {% liquid
+    # Sale percentage badge
+    if compare_at_price > price
+      assign percent_sale = 0
+      assign sale_price = compare_at_price
+      assign old_price = price
+      assign percent_sale = sale_price | minus: old_price | times: 100 | divided_by: sale_price
+      assign percent_sale_custom = percent_sale | modulo: 5
+      assign percent_sale_final = percent_sale | minus: percent_sale_custom
+
+      if percent_sale_final >= 5
+        assign sale_percentage_text = '-' | append: percent_sale_final | append: '%'
+        assign sale_percentage_variant = 'dark'
+      endif
+    endif
+
+    # Custom sale badges
+    if product.metafields.custom.sale_badge != blank
+      assign sale_badge = product.metafields.custom.sale_badge.value
+      assign sale_custom_text = sale_badge.text
+      assign sale_custom_variant = sale_badge.variant | downcase
+    endif
+    if product.metafields.custom.secondary_sale_badge != blank
+      assign secondary_sale_badge = product.metafields.custom.secondary_sale_badge.value
+      assign secondary_sale_text = secondary_sale_badge.text
+      assign secondary_sale_variant = secondary_sale_badge.variant | downcase
+    endif
+
+    if sale_percentage_text != blank
+      assign top_sale_badge = sale_percentage_text
+      assign top_sale_variant = sale_percentage_variant
+
+      if sale_custom_text != blank
+        assign bottom_sale_badge = sale_custom_text
+        assign bottom_sale_variant = sale_custom_variant
+      endif
+    elsif sale_custom_text != blank
+      assign top_sale_badge = sale_custom_text
+      assign top_sale_variant = sale_custom_variant
+
+      if secondary_sale_text != blank
+        assign bottom_sale_badge = secondary_sale_text
+        assign bottom_sale_variant = secondary_sale_variant
+      endif
+    elsif secondary_sale_text != blank
+      assign bottom_sale_badge = secondary_sale_text
+      assign bottom_sale_variant = secondary_sale_variant
+    endif
+  -%}
+
+  <div class='tw-block tw-group tw-select-none tw-touch-manipulation{% if card_class != blank %} {{ card_class }}{% endif %}'>
+    {% comment %} Image {% endcomment %}
+    <div
+      class='tw-w-full tw-aspect-[330/410] tw-relative tw-select-none tw-bg-2xu-light-grey{% if image_class != blank %} {{ image_class }}{% endif %}'
+    >
+      <a
+        href='{{ product.url }}'
+        class='tw-block tw-w-full tw-h-full tw-relative'
+        aria-label='View {{ product.title | escape }}'
+        draggable='false'
+      >
+        <img
+          src='{{ featured_image_330 }}'
+          srcset='{{ featured_image_255 }} 255w, {{ featured_image_330 }} 330w, {{ featured_image_510 }} 510w, {{ featured_image_660 }} 660w, {{ featured_image_720 }} 720w'
+          sizes='{{ image_sizes }}'
+          alt='{{ product.title | escape }}'
+          class='tw-w-full tw-h-full tw-object-cover tw-absolute tw-inset-0'
+          loading='{{ image_loading }}'
+          decoding='async'
+          fetchpriority='{{ image_fetchpriority }}'
+          width='330'
+          height='410'
+          draggable='false'
+        >
+      </a>
+      {% comment %} Badges {% endcomment %}
+      {% if top_sale_badge != blank %}
+        <div class='tw-absolute tw-top-0 tw-left-0 tw-p-4'>
+          <span class='tw-text-2xs tw-font-input-mono tw-px-2 tw-py-1 tw-rounded-full tw-font-bold tw-uppercase {% if top_sale_variant == 'light' %}tw-bg-2xu-white tw-text-black{% else %}tw-bg-2xu-black tw-text-white{% endif %}'>
+            {{ top_sale_badge | downcase }}
+          </span>
+        </div>
+      {% endif %}
+      {% if bottom_sale_badge != blank %}
+        <div class='tw-absolute tw-bottom-0 tw-left-0 tw-p-4 tw-opacity-100 group-hover:tw-opacity-0 tw-transition-opacity'>
+          <span class='tw-text-2xs tw-font-input-mono tw-px-2 tw-py-1 tw-rounded-full tw-font-bold tw-uppercase {% if bottom_sale_variant == 'light' %}tw-bg-2xu-white tw-text-black{% else %}tw-bg-2xu-black tw-text-white{% endif %}'>
+            {{ bottom_sale_badge | downcase }}
+          </span>
+        </div>
+      {% endif %}
+      {% if size_count > 0 %}
+        {% liquid
+          assign grid_cols_variant = '10'
+          assign size_mod_3 = size_count | modulo: 3
+          assign size_mod_2 = size_count | modulo: 2
+          assign size_mod_8 = size_count | modulo: 8
+          assign size_mod_7 = size_count | modulo: 7
+          assign size_mod_6 = size_count | modulo: 6
+          assign size_mod_4 = size_count | modulo: 4
+          assign size_mod_5 = size_count | modulo: 5
+
+          if size_mod_3 == 0 or size_mod_2 == 0
+            assign grid_cols_variant = '6'
+          elsif size_mod_8 == 1
+            assign grid_cols_variant = '6'
+          elsif size_mod_7 == 0 or size_mod_6 == 1
+            assign grid_cols_variant = '7'
+          elsif size_mod_4 == 0 or size_mod_4 == 1
+            assign grid_cols_variant = '8'
+          elsif size_mod_5 == 0
+            assign grid_cols_variant = '5'
+          endif
+        %}
+        <div
+          class='product-card-size-selector tw-flex tw-justify-end tw-absolute tw-bottom-0 tw-right-0 tw-left-0 tw-p-4 tw-opacity-100 tw-pointer-events-auto tw-transition-opacity'
+          aria-hidden='true'
+        >
+          {% if size_count > 1 %}
+            <span class='product-card-size-selector__trigger tw-h-10 tw-w-10 tw-flex tw-items-center tw-justify-center tw-bg-white tw-rounded tw-font-euclid tw-transition-colors'>
+              <span>+</span>
+            </span>
+            <div
+              class='product-card-size-selector__sizes tw-hidden tw-w-full tw-space-between tw-gap-2 {% if size_count < 5 %}product-card-size-selector__sizes--grid{% else %}product-card-size-selector__sizes--grid{% endif %}'
+            >
+              {% for variant in product.variants %}
+                {% assign size_name = variant.options[size_option_index] %}
+                <span
+                  class='tw-h-10 tw-w-full tw-flex tw-flex-nowrap tw-items-center tw-justify-center tw-rounded tw-font-euclid tw-relative {% if variant.available %}tw-bg-white tw-text-2xu-black{% else %}tw-bg-white tw-text-2xu-grey tw-line-through tw-cursor-not-allowed{% endif %}'
+                >
+                  {{ size_name }}
+                </span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <span class='tw-h-10 tw-w-10 tw-flex tw-items-center tw-justify-center tw-bg-white tw-text-2xu-black tw-rounded tw-font-euclid'>
+              <span>+</span>
+            </span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% comment %} Body {% endcomment %}
+    <div class='tw-p-2 tw-pt-3 tw-flex tw-flex-col tw-gap-[10px] tw-bg-2xu-white tw-text-2xu-black{% if body_class != blank %} {{ body_class }}{% endif %}'>
+      <div class='tw-flex tw-justify-between tw-items-center'>
+        <div class='show-empty tw-flex tw-items-center tw-gap-2 tw-h-6'>
+          {%- if stitched_products != blank -%}
+            {%- for stitched_product in stitched_products limit: 5 -%}
+              {%- liquid
+                assign color_hex = ''
+                if stitched_product.metafields.custom.colour_codes
+                  assign color_hex = stitched_product.metafields.custom.colour_codes.value | join: '|'
+                else
+                  for tag in stitched_product.tags
+                    if tag contains 'Colour:' or tag contains 'colour:'
+                      assign color_hex = tag | remove: 'Colour:' | remove: 'colour:' | replace: '&nbsp;', '' | remove: '&nbsp;' | remove: '\0026nbsp;' | remove: ' '
+                    endif
+                  endfor
+                endif
+
+                assign swatch_title = ''
+                for option in stitched_product.options_with_values
+                  assign swatch_option_name = option.name | downcase
+                  if swatch_option_name == 'color' or swatch_option_name == 'colour'
+                    assign swatch_title = option.values[0]
+                    break
+                  endif
+                endfor
+
+                assign color_one = color_hex
+                assign color_two = blank
+                if color_hex contains '|'
+                  assign color_one = color_hex | split: '|' | first
+                  assign color_two = color_hex | split: '|' | last
+                endif
+
+                assign active_product = false
+                if stitched_product.id == product.id
+                  assign active_product = true
+                endif
+
+                assign color_one_downcase = color_one | downcase
+                assign color_two_downcase = color_two | downcase
+                assign has_white_swatch = false
+                if color_one_downcase == '#ffffff' or color_two_downcase == '#ffffff'
+                  assign has_white_swatch = true
+                endif
+              -%}
+              <button
+                type='button'
+                title='{{ swatch_title | escape }}'
+                aria-label='View {{ product.title | escape }} in {{ swatch_title | escape }}'
+                aria-pressed='{% if active_product %}true{% else %}false{% endif %}'
+                class='show-empty tw-flex tw-size-6 tw-items-center tw-justify-center tw-rounded-full'
+              >
+                <span
+                  class='tw-block tw-size-4 lg:tw-size-5 tw-rounded-full tw-border-2{% if active_product %} tw-ring-1 tw-ring-2xu-black{% endif %}{% if has_white_swatch and active_product == false %} tw-border-2xu-grey{% else %} tw-border-2xu-light-grey{% endif %}'
+                  style='background: {% if color_two != blank %}linear-gradient(135deg, {{ color_one }} 50%, {{ color_two }} 50%){% else %}{{ color_one }}{% endif %};'
+                ></span>
+              </button>
+            {%- endfor -%}
+            {%- if stitched_products.size > 5 -%}
+              <span class='tw-inline-block tw-font-input-mono tw-text-xs tw-leading-4'>
+                <span aria-hidden='true'
+                  >+{{ stitched_products.size | minus: 5 -}}
+                </span>
+                <span class='tw-sr-only'>
+                  {{- stitched_products.size | minus: 5 }} more colors</span
+                >
+              </span>
+            {%- endif -%}
+          {%- endif -%}
+        </div>
+        {% comment %} Rating {% endcomment %}
+        {% if product.metafields.reviews.rating.value %}
+          <span class='tw-hidden lg:tw-flex tw-items-center tw-text-xs tw-font-euclid tw-gap-0.5'>
+            <svg
+              width='11'
+              height='10'
+              viewBox='0 0 11 10'
+              fill='none'
+              xmlns='http://www.w3.org/2000/svg'
+            >
+              <path
+                d="M2.09811 10L3.00053 6.30168L0 3.81526L3.95243 3.4881L5.50036 0L7.0483 3.4874L11 3.81456L7.99947 6.30099L8.90261 9.9993L5.50036 8.03633L2.09811 10Z"
+                fill="black"
+              />
+            </svg>
+            {{ product.metafields.reviews.rating.value }}
+          </span>
+        {% endif %}
+      </div>
+      <div class='tw-flex tw-flex-col tw-gap-[10px]'>
+        {% comment %} Title {% endcomment %}
+        <a
+          href='{{ product.url }}'
+          draggable='false'
+          class='tw-block tw-font-euclid tw-font-normal tw-leading-tight lg:tw-font-medium'
+        >
+          {{ product.title }}
+        </a>
+        {% comment %} Short Description {% endcomment %}
+        {% if short_description != blank %}
+          <p class='tw-text-xs tw-leading-4 tw-font-euclid tw-line-clamp-2 tw-max-h-[3.2em]'>
+            {{ short_description }}
+          </p>
+        {% endif %}
+        {% comment %} Price {% endcomment %}
+        <p class='tw-flex tw-flex-wrap tw-items-baseline tw-font-input-mono tw-text-xs tw-leading-4'>
+          <span class='tw-font-input-mono'>{{ display_price | money }}</span>
+          {% if display_compare_at_price > display_price %}
+            <span class='tw-line-through tw-text-2xu-dark-grey tw-ml-2'>
+              {{ display_compare_at_price | money }}
+            </span>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+{%- endif -%}

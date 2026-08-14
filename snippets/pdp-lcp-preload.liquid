@@ -1,0 +1,33 @@
+{% if template.name == 'product' %}
+  {% liquid
+    assign mobile_media = product.media | first
+
+    assign mobile_lcp_image = mobile_media.preview_image
+    if mobile_media.media_type == 'image'
+      assign mobile_lcp_image = mobile_media
+    endif
+  %}
+
+  {% if mobile_lcp_image != blank %}
+    {% capture mobile_lcp_srcset -%}
+      {{ mobile_lcp_image | image_url: width: 480 }} 480w, {{ mobile_lcp_image | image_url: width: 640 }} 640w, {{ mobile_lcp_image | image_url: width: 960 }} 960w, {{ mobile_lcp_image | image_url: width: 1280 }} 1280w
+    {%- endcapture %}
+    {{ mobile_lcp_image | image_url: width: 960 | preload_tag: as: 'image', media: '(max-width: 1023px)', imagesrcset: mobile_lcp_srcset, imagesizes: '100vw', fetchpriority: 'high' }}
+  {% endif %}
+
+  {% for desktop_media in product.media limit: 2 %}
+    {% liquid
+      assign desktop_lcp_image = desktop_media.preview_image
+      if desktop_media.media_type == 'image'
+        assign desktop_lcp_image = desktop_media
+      endif
+    %}
+
+    {% if desktop_lcp_image != blank %}
+      {% capture desktop_lcp_srcset -%}
+        {{ desktop_lcp_image | image_url: width: 660 }} 660w, {{ desktop_lcp_image | image_url: width: 720 }} 720w, {{ desktop_lcp_image | image_url: width: 960 }} 960w, {{ desktop_lcp_image | image_url: width: 1280 }} 1280w, {{ desktop_lcp_image | image_url: width: 1320 }} 1320w
+      {%- endcapture %}
+      {{ desktop_lcp_image | image_url: width: 660 | preload_tag: as: 'image', media: '(min-width: 1024px)', imagesrcset: desktop_lcp_srcset, imagesizes: '(min-width: 2400px) calc((100vw - 8px) / 3), 660px', fetchpriority: 'high' }}
+    {% endif %}
+  {% endfor %}
+{% endif %}

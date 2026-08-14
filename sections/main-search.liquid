@@ -1,0 +1,179 @@
+{%- liquid
+  assign use_tagalys_search = false
+  if settings.tagalys_api_key != blank and settings.tagalys_api_server != blank and settings.tagalys_storefront_access_token != blank and settings.tagalys_my_shopify_domain != blank
+    assign use_tagalys_search = true
+  endif
+-%}
+
+{%- if use_tagalys_search -%}
+  <div class='tw-min-h-96 tw-py-5 lg:tw-py-6'>
+    <search-results
+      spell-checked-title='{{ section.settings.spell_checked_title }}'
+      search-results-title='{{ section.settings.title }}'
+      search-query='{{ search.terms }}'
+      no-results-text='{{ section.settings.no_results_text }}'
+      no-results-recommendation-id='{{ settings.tagalys_no_results_recommendation_id }}'
+    >
+      <div class='tw-px-4 lg:tw-px-12 tw-flex tw-flex-col tw-gap-3 lg:tw-gap-6 tw-border-b tw-border-2xu-light-grey tw-w-full tw-pb-4 lg:tw-pb-6'>
+        <h2 class='tw-text-2xs tw-font-input-mono tw-uppercase'>
+          {{ section.settings.title }}
+        </h2>
+        <h3 class='tw-text-xl lg:tw-text-5xl tw-font-sweet-sans tw-uppercase'>
+          ‘{{ search.terms }}’
+        </h3>
+      </div>
+      <div class='tw-px-4 lg:tw-px-12 tw-py-4 tw-border-t tw-border-2xu-light-grey'>
+        <div class='tw-pb-4'>
+          {% render 'html-filters' %}
+        </div>
+        <div class='tw-py-4'>
+          <div
+            class='tw-grid tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-4 lg:tw-border-b tw-border-2xu-grey tw-min-h-[6200px] lg:tw-min-h-0'
+            aria-hidden='true'
+          >
+            {% for index in (1..40) %}
+              <div
+                class='tw-block tw-mb-8 tw-animate-pulse{% if forloop.index > 2 %} tw-hidden lg:tw-block{% endif %}'
+              >
+                <div class='tw-w-full tw-aspect-[335/417] lg:tw-aspect-[330/410] tw-bg-gray-200 tw-mb-2 tw-rounded show-empty'></div>
+                <div class='tw-p-2 tw-min-h-[132px]'>
+                  <div class='tw-h-5 tw-bg-gray-200 tw-rounded tw-mb-2 tw-w-3/4 show-empty'></div>
+                  <div class='tw-h-3 tw-bg-gray-200 tw-rounded tw-w-1/2 show-empty'></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </search-results>
+  </div>
+{%- else -%}
+  <link rel='stylesheet' href='{{ 'component-card.css' | asset_url }}' media='print' onload="this.media='all'">
+  <noscript>{{ 'component-card.css' | asset_url | stylesheet_tag }}</noscript>
+
+  <div class='tw-min-h-96 tw-py-5 lg:tw-py-6'>
+    <div class='tw-px-4 lg:tw-px-12 tw-flex tw-flex-col tw-gap-3 lg:tw-gap-6 tw-border-b tw-border-2xu-light-grey tw-w-full tw-pb-4 lg:tw-pb-6'>
+      <h2 class='tw-text-2xs tw-font-input-mono tw-uppercase'>
+        {%- if search.performed and search.results_count == 0 -%}
+          {{ section.settings.no_results_text }}
+        {%- elsif search.performed -%}
+          {{ section.settings.title }}
+        {%- else -%}
+          {{ 'general.search.search' | t }}
+        {%- endif -%}
+      </h2>
+      <h3 class='tw-text-xl lg:tw-text-5xl tw-font-sweet-sans tw-uppercase'>
+        {%- if search.terms != blank -%}
+          ‘{{ search.terms | escape }}’
+        {%- else -%}
+          {{ 'templates.search.title' | t }}
+        {%- endif -%}
+      </h3>
+    </div>
+
+    <div class='tw-px-4 lg:tw-px-12 tw-py-4 tw-border-t tw-border-2xu-light-grey'>
+      {%- if search.performed and search.results_count > 0 -%}
+        {% paginate search.results by 24 %}
+          <p class='visually-hidden'>
+            {{ 'templates.search.results_with_count' | t: count: search.results_count }}
+          </p>
+          <ul
+            class='grid product-grid grid--2-col-tablet-down grid--4-col-desktop'
+            role='list'
+          >
+            {%- for item in search.results -%}
+              <li class='grid__item'>
+                {%- if item.object_type == 'product' -%}
+                  {%- liquid
+                    assign lazy_load = false
+                    if forloop.index > 4
+                      assign lazy_load = true
+                    endif
+                  -%}
+                  {% render 'card-product',
+                    card_product: item,
+                    media_aspect_ratio: 'adapt',
+                    show_secondary_image: false,
+                    show_vendor: false,
+                    show_rating: false,
+                    lazy_load: lazy_load,
+                    show_quick_add: false,
+                    section_id: section.id
+                  %}
+                {%- else -%}
+                  <article class='card-wrapper underline-links-hover'>
+                    <div class='card card--card card--text ratio color-background-1'>
+                      <div class='card__content'>
+                        <div class='card__information'>
+                          <h3 class='card__heading'>
+                            <a href='{{ item.url }}' class='full-unstyled-link'>
+                              {{ item.title | escape }}
+                            </a>
+                          </h3>
+                          {%- if item.content != blank -%}
+                            <p class='caption-with-letter-spacing'>
+                              {{ item.content | strip_html | truncatewords: 18 }}
+                            </p>
+                          {%- endif -%}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+
+          {%- if paginate.pages > 1 -%}
+            {% render 'pagination', paginate: paginate %}
+          {%- endif -%}
+        {% endpaginate %}
+      {%- elsif search.performed -%}
+        <p class='tw-font-euclid'>
+          {{ 'templates.search.no_results' | t: terms: search.terms }}
+        </p>
+      {%- else -%}
+        <form action='{{ routes.search_url }}' method='get' role='search' class='tw-flex tw-gap-2 tw-max-w-lg'>
+          <input
+            type='search'
+            name='q'
+            value='{{ search.terms | escape }}'
+            placeholder='{{ 'general.search.placeholder' | t }}'
+            class='field__input'
+          >
+          <input type='hidden' name='type' value='product'>
+          <button type='submit' class='button'>
+            {{ 'general.search.search' | t }}
+          </button>
+        </form>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endif -%}
+{% schema %}
+{
+  "name": "t:sections.main-search.name",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Showing results for:"
+    },
+    {
+      "type": "text",
+      "id": "spell_checked_title",
+      "label": "Spell checked title",
+      "default": "No results for $original_query. Showing $number results for $spell_checked_query instead"
+    },
+    {
+      "type": "text",
+      "id": "no_results_text",
+      "label": "No results text",
+      "default": "No results found"
+    }
+  ]
+}
+{% endschema %}

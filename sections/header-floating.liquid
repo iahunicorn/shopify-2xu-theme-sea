@@ -1,0 +1,93 @@
+{%- unless section.settings.enable_floating_header -%}
+  <style>
+    #shopify-section-{{ section.id }} {
+      display: none !important;
+      height: 0 !important;
+      min-height: 0 !important;
+    }
+  </style>
+{%- else -%}
+  {%- render 'header-floating', section: section -%}
+{%- endunless -%}
+
+{% schema %}
+{
+  "name": "New header",
+  "class": "section-header-floating",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_floating_header",
+      "label": "Enable new header",
+      "default": false
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "min": 50,
+      "max": 250,
+      "step": 10,
+      "default": 70,
+      "unit": "px",
+      "label": "Logo width"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "default": "main-menu",
+      "label": "Main menu"
+    },
+    {
+      "type": "link_list",
+      "id": "secondary_menu",
+      "label": "Secondary menu"
+    },
+    {
+      "type": "color",
+      "id": "sale_color",
+      "label": "Sale link color",
+      "default": "#ff4444"
+    },
+    {
+      "type": "text",
+      "id": "floating_announcement_text",
+      "label": "Floating drawer announcement",
+      "default": "Free Shipping On Orders over $150"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "nav_card",
+      "name": "Navigation card",
+      "settings": [
+        {
+          "type": "text",
+          "id": "nav_handle",
+          "label": "Top-level menu handle",
+          "info": "Use the handle of the top-level menu item this card belongs to, for example mens or womens."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label"
+        },
+        {
+          "type": "url",
+          "id": "url",
+          "label": "Link"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,662 @@
+{%- unless request.design_mode or settings.enable_third_party_gating == false -%}
+  {%- liquid
+    assign high_traffic_template = false
+    assign parser_script_gate_enabled = false
+    if template.name == 'index' or template.name == 'collection' or template.name == 'product'
+      assign high_traffic_template = true
+      if settings.third_party_gate_parser_enabled != false
+        assign parser_script_gate_enabled = true
+      endif
+    endif
+    assign customer_lane_delay = settings.third_party_gate_customer_delay_ms | default: 0 | plus: 0
+    if high_traffic_template
+      assign customer_lane_delay = settings.third_party_gate_customer_high_traffic_delay_ms | default: 6000 | plus: 0
+    endif
+    assign gate_start_delay = settings.third_party_gate_start_delay_ms | default: 6000 | plus: 0
+    assign gate_final_delay = settings.third_party_gate_final_delay_ms | default: 32000 | plus: 0
+    assign gate_commerce_delay = settings.third_party_gate_commerce_delay_ms | default: 18000 | plus: 0
+    assign gate_standard_delay = settings.third_party_gate_standard_delay_ms | default: 4500 | plus: 0
+    assign gate_security_delay = settings.third_party_gate_security_delay_ms | default: 8000 | plus: 0
+    assign gate_analytics_delay = settings.third_party_gate_analytics_delay_ms | default: 10500 | plus: 0
+    assign gate_marketing_delay = settings.third_party_gate_marketing_delay_ms | default: 14000 | plus: 0
+  -%}
+  <script data-third-party-gate='allow'>
+    (function () {
+      if (window.__thirdPartyGate && window.__thirdPartyGate.installed) return;
+
+      var templateSelector = 'template[data-third-party-gated-script]';
+      var parserScriptGateEnabled =
+        {%- if parser_script_gate_enabled -%}true{%- else -%}false{%- endif -%};
+      var releaseOnEngagementEnabled =
+        {%- if settings.third_party_gate_release_on_engagement == false -%}false{%- else -%}true{%- endif -%};
+      var releaseCommerceOnTimer =
+        {%- if settings.third_party_gate_release_commerce_on_timer -%}true{%- else -%}false{%- endif -%};
+      var startWatchdogDelay = sanitizeDelay({{ gate_start_delay }}, 6000);
+      var finalWatchdogDelay = sanitizeDelay({{ gate_final_delay }}, 32000);
+      var defaultLanePatternText = {
+        customer: 'klaviyo.com/media/js/onsite\ncdn-static.okendo.io\nokendo',
+        security: 'forter.com',
+        analytics:
+          'googletagmanager.com\ngoogle-analytics.com\nshopify-gtm-suite.getelevar.com\n/a/elevar\nelevar\nclarity.ms\nweb-pixels-manager',
+        marketing:
+          'static.klaviyo.com/onsite/js\nd3k81ch9hvuctc.cloudfront.net\ntiktok.com\nfacebook.net\nfbevents\ngoogleads\ndoubleclick.net\npixel.byspotify.com',
+      };
+      var lanePatternText = {
+        customer: settingText(
+          {{ settings.third_party_gate_customer_patterns | json }},
+          defaultLanePatternText.customer
+        ),
+        security: settingText(
+          {{ settings.third_party_gate_security_patterns | json }},
+          defaultLanePatternText.security
+        ),
+        analytics: settingText(
+          {{ settings.third_party_gate_analytics_patterns | json }},
+          defaultLanePatternText.analytics
+        ),
+        marketing: settingText(
+          {{ settings.third_party_gate_marketing_patterns | json }},
+          defaultLanePatternText.marketing
+        ),
+      };
+      var lanePatterns = {
+        customer: parsePatternList(lanePatternText.customer),
+        security: parsePatternList(lanePatternText.security),
+        analytics: parsePatternList(lanePatternText.analytics),
+        marketing: parsePatternList(lanePatternText.marketing),
+      };
+      var additionalEssentialPatterns = parsePatternList(
+        {{ settings.third_party_gate_essential_patterns | json }}
+      );
+      var laneNames = [
+        'commerce',
+        'customer',
+        'standard',
+        'security',
+        'analytics',
+        'marketing',
+      ];
+      var laneDelays = {
+        commerce: sanitizeDelay({{ gate_commerce_delay }}, 18000),
+        customer: sanitizeDelay({{ customer_lane_delay }}, 0),
+        standard: sanitizeDelay({{ gate_standard_delay }}, 4500),
+        security: sanitizeDelay({{ gate_security_delay }}, 8000),
+        analytics: sanitizeDelay({{ gate_analytics_delay }}, 10500),
+        marketing: sanitizeDelay({{ gate_marketing_delay }}, 14000),
+      };
+      var queuedScripts = [];
+      var releasedLanes = {};
+      var releaseTimes = {};
+      var sequenceStarted = false;
+      var startWatchdogTimer = window.setTimeout(
+        startReleaseSequence,
+        startWatchdogDelay
+      );
+      var finalWatchdogTimer = window.setTimeout(
+        releaseAllGatedScripts,
+        finalWatchdogDelay
+      );
+      var parserScriptObserver = null;
+
+      var gate = (window.__thirdPartyGate = {
+        installed: true,
+        ready: false,
+        releasedLanes: releasedLanes,
+        releaseTimes: releaseTimes,
+        queuedScripts: queuedScripts,
+        release: releaseAllGatedScripts,
+        releaseCommerce: releaseCommerceLane,
+      });
+
+      function scheduleIdle(callback) {
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(callback, { timeout: 2200 });
+        } else {
+          window.setTimeout(callback, 160);
+        }
+      }
+
+      function sanitizeDelay(value, fallback) {
+        var delay = Number(value);
+        if (!isFinite(delay) || delay < 0) return fallback;
+        return Math.round(delay);
+      }
+
+      function settingText(value, fallback) {
+        return value === null || typeof value === 'undefined'
+          ? fallback
+          : value;
+      }
+
+      function parsePatternList(value) {
+        return String(value || '')
+          .toLowerCase()
+          .split(/\r?\n/)
+          .map(function (pattern) {
+            return pattern.trim();
+          })
+          .filter(Boolean);
+      }
+
+      function hasPattern(source, patterns) {
+        source = String(source || '').toLowerCase();
+        return patterns.some(function (pattern) {
+          return pattern && source.indexOf(pattern) > -1;
+        });
+      }
+
+      function absoluteUrl(value) {
+        try {
+          return new URL(value, window.location.href);
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function getScriptType(node) {
+        return String((node && node.getAttribute('type')) || '')
+          .trim()
+          .toLowerCase();
+      }
+
+      function isExecutableScript(node) {
+        var type = getScriptType(node);
+        return (
+          !type ||
+          type === 'module' ||
+          type === 'text/javascript' ||
+          type === 'application/javascript' ||
+          type === 'text/ecmascript' ||
+          type === 'application/ecmascript'
+        );
+      }
+
+      function isEssentialScriptUrl(value) {
+        var url = absoluteUrl(value);
+        if (!url || !/^https?:$/i.test(url.protocol)) return true;
+
+        var path = url.pathname;
+        var sameOrigin = url.origin === window.location.origin;
+        var sameShopCdn = sameOrigin && path.indexOf('/cdn/') === 0;
+        var source = (url.href + ' ' + path).toLowerCase();
+
+        return (
+          hasPattern(source, additionalEssentialPatterns) ||
+          (sameOrigin && path.indexOf('/checkouts/internal/') === 0) ||
+          (sameShopCdn && path.indexOf('/shop/t/') > -1) ||
+          path.indexOf('/cdn/shopifycloud/shop-js/modules/') > -1 ||
+          path.indexOf(
+            '/cdn/shopifycloud/storefront/assets/storefront/load_feature'
+          ) > -1 ||
+          path.indexOf('/cdn/shopifycloud/storefront/assets/shopify_pay/') >
+            -1 ||
+          path.indexOf('/cdn/shopifycloud/storefront-forms-hcaptcha/') > -1 ||
+          path.indexOf('/cdn/shopifycloud/portable-wallets/') > -1 ||
+          path.indexOf(
+            '/shopifycloud/storefront/assets/storefront/origin_trials'
+          ) > -1
+        );
+      }
+
+      function getLaneFromSource(source, explicitLane) {
+        if (explicitLane && laneDelays.hasOwnProperty(explicitLane)) {
+          return explicitLane;
+        }
+
+        source = String(source || '').toLowerCase();
+
+        if (hasPattern(source, lanePatterns.customer)) {
+          return 'customer';
+        }
+
+        if (hasPattern(source, lanePatterns.security)) {
+          return 'security';
+        }
+
+        if (hasPattern(source, lanePatterns.analytics)) {
+          return 'analytics';
+        }
+
+        if (hasPattern(source, lanePatterns.marketing)) {
+          return 'marketing';
+        }
+
+        return 'standard';
+      }
+
+      function getScriptLane(node) {
+        var explicitLane =
+          node &&
+          node.dataset &&
+          (node.dataset.thirdPartyGateLane || node.dataset.thirdPartyLane);
+
+        return getLaneFromSource(
+          (node &&
+            (node.src ||
+              node.dataset.thirdPartyGateSrc ||
+              node.text ||
+              node.textContent)) ||
+            '',
+          explicitLane
+        );
+      }
+
+      function shouldGateScript(node) {
+        if (!node || node.tagName !== 'SCRIPT' || gate.ready) return false;
+        if (!isExecutableScript(node)) return false;
+        if (node.dataset && node.dataset.thirdPartyGate === 'allow')
+          return false;
+        if (node.dataset && node.dataset.thirdPartyGateQueued === 'true')
+          return true;
+        if (releasedLanes[getScriptLane(node)]) return false;
+        if (node.dataset && node.dataset.thirdPartyGate === 'delay')
+          return true;
+        if (node.src) return !isEssentialScriptUrl(node.src);
+        return getScriptLane(node) !== 'standard';
+      }
+
+      function queueScript(script, parent, lane, src, text, cloneOnRelease) {
+        if (src) {
+          script.dataset.thirdPartyGateSrc = src;
+          script.dataset.thirdPartyGateLane = lane || getLaneFromSource(src);
+        }
+        if (text) {
+          script.dataset.thirdPartyGateTextQueued = 'true';
+          script.dataset.thirdPartyGateLane = lane || getLaneFromSource(text);
+        }
+        if (script.dataset.thirdPartyGateQueued === 'true') return script;
+        script.dataset.thirdPartyGateQueued = 'true';
+        queuedScripts.push({
+          script: script,
+          parent: parent,
+          lane: lane || getScriptLane(script),
+          src: src || script.dataset.thirdPartyGateSrc || '',
+          text: text || '',
+          cloneOnRelease: cloneOnRelease === true,
+        });
+        return script;
+      }
+
+      function shouldQueueScriptSource(script, value) {
+        if (!script || script.tagName !== 'SCRIPT' || gate.ready) return false;
+        if (script.dataset && script.dataset.thirdPartyGate === 'allow')
+          return false;
+
+        var lane = getLaneFromSource(
+          value,
+          script.dataset &&
+            (script.dataset.thirdPartyGateLane || script.dataset.thirdPartyLane)
+        );
+
+        if (releasedLanes[lane] || isEssentialScriptUrl(value)) return false;
+
+        queueScript(script, script.parentNode, lane, value);
+        if (script.parentNode) script.parentNode.removeChild(script);
+        return true;
+      }
+
+      function shouldQueueScriptText(script, value) {
+        if (!script || script.tagName !== 'SCRIPT' || gate.ready) return false;
+        if (script.dataset && script.dataset.thirdPartyGate === 'allow')
+          return false;
+
+        var lane = getLaneFromSource(
+          value,
+          script.dataset &&
+            (script.dataset.thirdPartyGateLane || script.dataset.thirdPartyLane)
+        );
+
+        if (lane === 'standard' || releasedLanes[lane]) return false;
+
+        queueScript(script, script.parentNode, lane, '', value);
+        if (script.parentNode) script.parentNode.removeChild(script);
+        return true;
+      }
+
+      var originalAppendChild = Node.prototype.appendChild;
+      var originalInsertBefore = Node.prototype.insertBefore;
+      var originalAppend = Element.prototype.append;
+      var originalPrepend = Element.prototype.prepend;
+      var originalSetAttribute = Element.prototype.setAttribute;
+      var originalScriptSrcDescriptor = Object.getOwnPropertyDescriptor(
+        HTMLScriptElement.prototype,
+        'src'
+      );
+      var originalScriptTextDescriptor = Object.getOwnPropertyDescriptor(
+        HTMLScriptElement.prototype,
+        'text'
+      );
+      var originalTextContentDescriptor = Object.getOwnPropertyDescriptor(
+        Node.prototype,
+        'textContent'
+      );
+
+      Node.prototype.appendChild = function (node) {
+        if (shouldGateScript(node)) return queueScript(node, this);
+        return originalAppendChild.call(this, node);
+      };
+
+      Node.prototype.insertBefore = function (node, child) {
+        if (shouldGateScript(node)) return queueScript(node, this);
+        return originalInsertBefore.call(this, node, child);
+      };
+
+      Element.prototype.append = function () {
+        var allowedNodes = [];
+        Array.prototype.forEach.call(
+          arguments,
+          function (node) {
+            if (shouldGateScript(node)) {
+              queueScript(node, this);
+            } else {
+              allowedNodes.push(node);
+            }
+          },
+          this
+        );
+        if (allowedNodes.length) originalAppend.apply(this, allowedNodes);
+      };
+
+      Element.prototype.prepend = function () {
+        var allowedNodes = [];
+        Array.prototype.forEach.call(
+          arguments,
+          function (node) {
+            if (shouldGateScript(node)) {
+              queueScript(node, this);
+            } else {
+              allowedNodes.push(node);
+            }
+          },
+          this
+        );
+        if (allowedNodes.length) originalPrepend.apply(this, allowedNodes);
+      };
+
+      Element.prototype.setAttribute = function (name, value) {
+        if (
+          this.tagName === 'SCRIPT' &&
+          String(name).toLowerCase() === 'src' &&
+          shouldQueueScriptSource(this, value)
+        ) {
+          return;
+        }
+
+        return originalSetAttribute.call(this, name, value);
+      };
+
+      if (
+        originalScriptSrcDescriptor &&
+        originalScriptSrcDescriptor.configurable
+      ) {
+        Object.defineProperty(HTMLScriptElement.prototype, 'src', {
+          configurable: true,
+          enumerable: originalScriptSrcDescriptor.enumerable,
+          get: function () {
+            return originalScriptSrcDescriptor.get.call(this);
+          },
+          set: function (value) {
+            if (shouldQueueScriptSource(this, value)) return;
+            originalScriptSrcDescriptor.set.call(this, value);
+          },
+        });
+      }
+
+      if (
+        originalScriptTextDescriptor &&
+        originalScriptTextDescriptor.configurable
+      ) {
+        Object.defineProperty(HTMLScriptElement.prototype, 'text', {
+          configurable: true,
+          enumerable: originalScriptTextDescriptor.enumerable,
+          get: function () {
+            return originalScriptTextDescriptor.get.call(this);
+          },
+          set: function (value) {
+            if (shouldQueueScriptText(this, value)) return;
+            originalScriptTextDescriptor.set.call(this, value);
+          },
+        });
+      }
+
+      if (
+        originalTextContentDescriptor &&
+        originalTextContentDescriptor.configurable
+      ) {
+        Object.defineProperty(Node.prototype, 'textContent', {
+          configurable: true,
+          enumerable: originalTextContentDescriptor.enumerable,
+          get: function () {
+            return originalTextContentDescriptor.get.call(this);
+          },
+          set: function (value) {
+            if (this.tagName === 'SCRIPT' && shouldQueueScriptText(this, value))
+              return;
+            originalTextContentDescriptor.set.call(this, value);
+          },
+        });
+      }
+
+      function copyScript(source) {
+        var script = document.createElement('script');
+        Array.prototype.forEach.call(source.attributes, function (attribute) {
+          script.setAttribute(attribute.name, attribute.value);
+        });
+        script.text = source.textContent || '';
+        return script;
+      }
+
+      function getTemplateLane(template) {
+        var lane =
+          template.dataset &&
+          (template.dataset.thirdPartyGateLane || template.dataset.thirdPartyLane);
+
+        return laneDelays.hasOwnProperty(lane) ? lane : 'standard';
+      }
+
+      function releaseTemplate(template) {
+        var source = template.content.querySelector('script');
+        if (!source) {
+          template.remove();
+          return;
+        }
+
+        var script = copyScript(source);
+        script.dataset.thirdPartyGate = 'allow';
+        script.dataset.thirdPartyGateLane = getTemplateLane(template);
+        if (template.parentNode)
+          template.parentNode.insertBefore(script, template.nextSibling);
+        template.remove();
+      }
+
+      function releaseQueuedScript(item) {
+        var script = item.cloneOnRelease ? copyScript(item.script) : item.script;
+        script.dataset.thirdPartyGate = 'allow';
+        script.removeAttribute('data-third-party-gate-queued');
+        if (item.src && !script.src) {
+          script.src = item.src;
+        }
+        if (item.text && !script.text) {
+          script.text = item.text;
+        }
+        (item.parent && item.parent.isConnected
+          ? item.parent
+          : document.head
+        ).appendChild(script);
+      }
+
+      function releaseLane(lane) {
+        if (releasedLanes[lane]) return;
+        releasedLanes[lane] = true;
+        releaseTimes[lane] = Math.round(performance.now());
+        document.documentElement.classList.add('third-party-' + lane + '-ready');
+
+        Array.prototype.forEach.call(
+          document.querySelectorAll(
+            templateSelector + '[data-third-party-gate-lane="' + lane + '"]'
+          ),
+          releaseTemplate
+        );
+
+        for (var index = queuedScripts.length - 1; index >= 0; index -= 1) {
+          if (queuedScripts[index].lane === lane) {
+            releaseQueuedScript(queuedScripts[index]);
+            queuedScripts.splice(index, 1);
+          }
+        }
+
+        window.dispatchEvent(
+          new CustomEvent('thirdparty:lane-ready', {
+            detail: { lane: lane },
+          })
+        );
+
+        if (
+          laneNames.every(function (laneName) {
+            return releasedLanes[laneName];
+          })
+        ) {
+          gate.ready = true;
+          if (parserScriptObserver) parserScriptObserver.disconnect();
+          window.clearTimeout(finalWatchdogTimer);
+          document.documentElement.classList.add('third-party-ready');
+          window.dispatchEvent(new CustomEvent('thirdparty:ready'));
+        }
+      }
+
+      function releaseAllGatedScripts() {
+        sequenceStarted = true;
+        window.clearTimeout(startWatchdogTimer);
+        laneNames.forEach(releaseLane);
+      }
+
+      function startReleaseSequence() {
+        if (sequenceStarted) return;
+        sequenceStarted = true;
+        window.clearTimeout(startWatchdogTimer);
+
+        laneNames.forEach(function (lane) {
+          if (lane === 'commerce' && !releaseCommerceOnTimer) return;
+          window.setTimeout(function () {
+            scheduleIdle(function () {
+              releaseLane(lane);
+            });
+          }, laneDelays[lane]);
+        });
+      }
+
+      function releaseOnEngagement() {
+        releaseLane('customer');
+        window.setTimeout(function () {
+          releaseLane('standard');
+        }, 600);
+        window.setTimeout(function () {
+          releaseLane('security');
+          releaseLane('analytics');
+          releaseLane('marketing');
+        }, 1400);
+      }
+
+      function releaseCommerceLane() {
+        releaseLane('commerce');
+      }
+
+      function isCommerceIntentTarget(target) {
+        if (!target || !target.closest) return false;
+
+        return Boolean(
+          target.closest(
+            '#cart-icon-bubble, cart-drawer, .cart-drawer, [href="/cart"], [href*="/cart"], form[action*="/cart/add"], product-form, .flux-ATC-form, buy-buttons, button[name="add"], [type="submit"][name="add"], .shopify-payment-button, [data-type="add-to-cart-form"]'
+          )
+        );
+      }
+
+      function releaseOnCommerceIntent(event) {
+        if (event && !isCommerceIntentTarget(event.target)) return;
+        releaseCommerceLane();
+      }
+
+      function releaseAfterReady() {
+        if (document.readyState === 'complete') {
+          scheduleIdle(startReleaseSequence);
+          return;
+        }
+
+        window.addEventListener(
+          'load',
+          function () {
+            scheduleIdle(startReleaseSequence);
+          },
+          { once: true }
+        );
+      }
+
+      function canQueueParserScript(script) {
+        var src = script && (script.getAttribute('src') || script.src || '');
+        if (src) return true;
+
+        var type = getScriptType(script);
+        return type === 'module' && !script.src;
+      }
+
+      function queueParserScript(script) {
+        if (!canQueueParserScript(script) || !shouldGateScript(script)) return;
+
+        var parent = script.parentNode;
+        var src = script.getAttribute('src') || script.src || '';
+        var text = src ? '' : script.text || script.textContent || '';
+        queueScript(script, parent, getScriptLane(script), src, text, true);
+        if (parent) parent.removeChild(script);
+      }
+
+      function installParserScriptGate() {
+        if (!parserScriptGateEnabled || !('MutationObserver' in window)) return;
+
+        parserScriptObserver = new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            Array.prototype.forEach.call(record.addedNodes, function (node) {
+              if (!node || node.nodeType !== 1) return;
+              if (node.tagName === 'SCRIPT') {
+                queueParserScript(node);
+                return;
+              }
+              if (node.querySelectorAll) {
+                Array.prototype.forEach.call(
+                  node.querySelectorAll('script'),
+                  queueParserScript
+                );
+              }
+            });
+          });
+        });
+
+        parserScriptObserver.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+        });
+      }
+
+      if (releaseOnEngagementEnabled) {
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function (eventName) {
+          window.addEventListener(eventName, releaseOnEngagement, {
+            once: true,
+            passive: true,
+            capture: true,
+          });
+        });
+      }
+
+      ['pointerdown', 'click', 'touchstart', 'keydown', 'submit'].forEach(
+        function (eventName) {
+          document.addEventListener(eventName, releaseOnCommerceIntent, {
+            passive: true,
+            capture: true,
+          });
+        }
+      );
+
+      installParserScriptGate();
+      releaseAfterReady();
+    })();
+  </script>
+{%- endunless -%}

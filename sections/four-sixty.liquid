@@ -1,0 +1,78 @@
+{% comment %}theme-check-disable RemoteAsset{% endcomment %}
+<script
+    src="//foursixty.com/media/scripts/fs.slider.v2.5.js"
+    async
+    data-feed-id="2xu_1"
+    data-use-app-proxy="true"
+    data-money-format="{{ shop.money_with_currency_format }}"
+    data-domain-override="{{shop.domain}}"
+    data-theme="slider_v2_5"
+    data-open-links-in-same-page="true"
+    data-connector-filter="53528,53529,53531,53836,53891,53942"
+    data-show-okendo-stars="true"
+    data-cell-size="20%"
+></script>
+{% comment %}theme-check-enable RemoteAsset{% endcomment %}
+<style>
+    .fs-has-links::after {
+        padding: 5px 7.5px;
+        background-color: #ffffff;
+        color: rgba(0, 0, 0, 0.295);
+        content: "Shop Styles";
+    }
+    .fs-wrapper {
+        height: auto;
+    }
+    .fs-slider_v2_5 .fs-entry-container {
+        height: 0 !important;
+        width: 20% !important;
+        padding-top: 20% !important;
+    }
+    .fs-wrapper div.fs-text-container .fs-entry-title,
+    div.fs-detail-title {
+        font-family: Times New Roman, serif;
+        font-style: normal;
+        font-weight: normal;
+        font-size: 14px;
+    }
+    div.fs-text-container .fs-entry-date,
+    div.fs-detail-container .fs-post-info,
+    div.fs-wrapper div.fs-has-links::after,
+    .fs-text-product,
+    .fs-overlink-text {
+        font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+        font-style: normal;
+        font-weight: normal;
+        font-size: 14px;
+    }
+    .fs-wrapper div.fs-text-container * {
+        color: #ffffff;
+    }
+    .fs-wrapper div.fs-text-container {
+        background-color: rgba(0, 0, 0, 0.295);
+        margin: 0px;
+    }
+    div.fs-entry-date {
+        display: none;
+    }
+    div.fs-entry-title {
+        display: none;
+    }
+    .fs-slider_v2_5 .fs-wrapper div.fs-timeline-entry {
+        margin: 6px;
+    }
+</style>
+
+{% schema %}
+  {
+    "name": "Four Sixty UGC",
+    "settings": [
+    ],
+    "presets": [
+      {
+        "name": "four-sixty",
+        "category": "Custom"
+      }
+    ]
+  }
+{% endschema %}

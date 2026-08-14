@@ -1,0 +1,1242 @@
+{% comment %}theme-check-disable UndefinedObject{% endcomment %}
+{%- if section.settings.enable_footer -%}
+  {{ 'section-footer-override.css' | asset_url | stylesheet_tag }}
+  <script
+    src='{{ 'section-footer-override.js' | asset_url }}'
+    type='module'
+    crossorigin='anonymous'
+  ></script>
+  {%- liquid
+    assign klaviyo_form_id = ''
+    if section.settings.klaviyo_event contains 'openForm'
+      assign klaviyo_form_id = section.settings.klaviyo_event | split: "openForm', '" | last | split: "'" | first
+      if klaviyo_form_id == section.settings.klaviyo_event
+        assign klaviyo_form_id = section.settings.klaviyo_event | split: 'openForm", "' | last | split: '"' | first
+      endif
+      if klaviyo_form_id contains 'openForm'
+        assign klaviyo_form_id = ''
+      endif
+    endif
+  -%}
+  <link
+    rel='stylesheet'
+    href='{{ 'component-list-menu.css' | asset_url }}'
+    media='print'
+    onload="this.media='all'"
+  >
+  <link
+    rel='stylesheet'
+    href='{{ 'component-list-payment.css' | asset_url }}'
+    media='print'
+    onload="this.media='all'"
+  >
+  <link
+    rel='stylesheet'
+    href='{{ 'component-rte.css' | asset_url }}'
+    media='print'
+    onload="this.media='all'"
+  >
+  <link
+    rel='stylesheet'
+    href='{{ 'disclosure.css' | asset_url }}'
+    media='print'
+    onload="this.media='all'"
+  >
+
+  <noscript>
+    {{- 'component-newsletter.css' | asset_url | stylesheet_tag -}}
+  </noscript>
+  <noscript>
+    {{- 'component-list-menu.css' | asset_url | stylesheet_tag -}}
+  </noscript>
+  <noscript>
+    {{- 'component-list-payment.css' | asset_url | stylesheet_tag -}}
+  </noscript>
+  <noscript>
+    {{- 'component-list-social.css' | asset_url | stylesheet_tag -}}
+  </noscript>
+  <noscript>{{ 'component-rte.css' | asset_url | stylesheet_tag }}</noscript>
+  <noscript>{{ 'disclosure.css' | asset_url | stylesheet_tag }}</noscript>
+
+  <footer class='footer'>
+    {%- if section.blocks.size > 0
+      or section.settings.newsletter_enable
+      or section.settings.show_social
+    -%}
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'footer_top' -%}
+          {%- assign footertop = block.settings -%}
+
+          {%- assign bg_footertop_mobile = footertop.bg_footertop_mobile -%}
+          {%- assign footer_top_background = footertop.bg_footertop
+            | default: bg_footertop_mobile
+          -%}
+          {%- assign footer_top_mobile_background = bg_footertop_mobile
+            | default: footer_top_background
+          -%}
+
+          <div
+            class='footer-top'
+            {% if footer_top_background != blank %}
+              style='position: relative; overflow: hidden;'
+            {% endif %}
+          >
+            {%- if footer_top_background != blank -%}
+              <picture
+                aria-hidden='true'
+                style='position: absolute; inset: 0; z-index: 0; display: block;'
+              >
+                {%- if footer_top_mobile_background != blank -%}
+                  <source
+                    media='(max-width: 767px)'
+                    srcset='
+                      {{ footer_top_mobile_background | image_url: width: 400 }} 400w,
+                      {{ footer_top_mobile_background | image_url: width: 640 }} 640w,
+                      {{ footer_top_mobile_background | image_url: width: 768 }} 768w,
+                      {{ footer_top_mobile_background | image_url: width: 960 }} 960w
+                    '
+                    sizes='100vw'
+                  >
+                {%- endif -%}
+                <source
+                  media='(min-width: 768px)'
+                  srcset='
+                    {{ footer_top_background | image_url: width: 768 }} 768w,
+                    {{ footer_top_background | image_url: width: 1200 }} 1200w,
+                    {{ footer_top_background | image_url: width: 1440 }} 1440w,
+                    {{ footer_top_background | image_url: width: 1920 }} 1920w,
+                    {{ footer_top_background | image_url: width: 2400 }} 2400w
+                  '
+                  sizes='100vw'
+                >
+                <img
+                  src='{{ footer_top_background | image_url: width: 1440 }}'
+                  alt=''
+                  loading='lazy'
+                  decoding='async'
+                  fetchpriority='low'
+                  width='{{ footer_top_background.width }}'
+                  height='{{ footer_top_background.height }}'
+                  style='width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;'
+                >
+              </picture>
+            {%- endif -%}
+            <div
+              class='container'
+              {% if footer_top_background != blank %}
+                style='position: relative; z-index: 1;'
+              {% endif %}
+            >
+              <div class='footertop-logo'>
+                {%- if footertop.footer_logo != blank -%}
+                  {%- assign footer_logo_height = 108
+                    | divided_by: footertop.footer_logo.aspect_ratio
+                    | round
+                  -%}
+                  <div class='footer-logo'>
+                    <a href='{%- if footertop.footer_logo_link != blank -%}{{ footertop.footer_logo_link }}{% else %}/{% endif %}'>
+                      <img
+                        src='{{- footertop.footer_logo | image_url: width: 216 -}}'
+                        srcset='
+                          {{ footertop.footer_logo | image_url: width: 54 }} 54w,
+                          {{ footertop.footer_logo | image_url: width: 108 }} 108w,
+                          {{ footertop.footer_logo | image_url: width: 216 }} 216w,
+                          {{ footertop.footer_logo | image_url: width: 324 }} 324w
+                        '
+                        sizes='54px'
+                        alt='{{ footertop.title }}'
+                        class='footer__additional-icon'
+                        loading='lazy'
+                        width='54'
+                        height='{{ footer_logo_height }}'
+                      >
+                    </a>
+                  </div>
+                  <div class='footertop-inner'>
+                    {%- if footertop.title != blank -%}
+                      <div class='desktop-crew'>
+                        <p class='h1'>{{ footertop.title }}</p>
+                      </div>
+                    {%- endif -%}
+
+                    {%- if footertop.subtext != blank -%}
+                      <p>{{- footertop.subtext -}}</p>
+                    {%- endif -%}
+                  </div>
+                {%- endif -%}
+              </div>
+
+              <div class='footertop-signup'>
+                {%- if footertop.signup != blank -%}
+                  {%- if footertop.icon_signup != blank -%}
+                    {%- assign icon_signup_height = 20
+                      | divided_by: footertop.icon_signup.aspect_ratio
+                      | round
+                    -%}
+                  {%- endif -%}
+                  {%- if footertop.icon_signup_hover != blank -%}
+                    {%- assign icon_signup_hover_height = 20
+                      | divided_by: footertop.icon_signup_hover.aspect_ratio
+                      | round
+                    -%}
+                  {%- endif -%}
+                  <button
+                    type='submit'
+                    class='btn-signup'
+                    {% if klaviyo_form_id != blank %}
+                      data-klaviyo-form-id='{{ klaviyo_form_id | escape }}'
+                    {% endif %}
+                  >
+                    <span class='txt-signup'>
+                      {{- footertop.signup -}}
+                    </span>
+                    <span class='icon-signup'>
+                      {%- if footertop.icon_signup != blank -%}
+                        <img
+                          src='{{- footertop.icon_signup | image_url -}}'
+                          alt='Sign up'
+                          loading='lazy'
+                          width='20'
+                          height='{{ icon_signup_height | default: 20 }}'
+                        >
+                      {%- endif -%}
+                      {%- if footertop.icon_signup_hover != blank -%}
+                        <img
+                          src='{{ footertop.icon_signup_hover | image_url }}'
+                          alt='Sign up'
+                          loading='lazy'
+                          width='20'
+                          height='{{ icon_signup_hover_height | default: 20 }}'
+                          class='hidden'
+                        >
+                      {%- endif -%}
+                    </span>
+                  </button>
+                {%- endif -%}
+              </div>
+            </div>
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+
+      <div class='container'>
+        <div class='footer__inner grid grid--footer'>
+          {%- if section.blocks.size > 0 -%}
+            <div class='footer__left grid__item'>
+              <div class='footer__additional'>
+                {%- for block in section.blocks -%}
+                  {%- if block.type == 'additional' -%}
+                    {%- assign stblk = block.settings -%}
+                    {%- if stblk.label != blank and stblk.link != blank -%}
+                      <a
+                        class='footer__additional-item {{ stblk.label | escape | downcase | replace: " ", "-" }}'
+                        href='{{- stblk.link -}}'
+                      >
+                        {%- if stblk.label == 'Stores' -%}
+                          <svg
+                            width='24'
+                            height='24'
+                            viewBox='0 0 24 24'
+                            fill='none'
+                            aria-hidden='true'
+                            focusable='false'
+                            xmlns='http://www.w3.org/2000/svg'
+                          >
+                            <path d="M12 2.25C8.27344 2.25 5.25 5.12766 5.25 8.67188C5.25 12.75 9.75 19.2127 11.4023 21.4448C11.4709 21.5391 11.5608 21.6157 11.6647 21.6686C11.7686 21.7215 11.8835 21.749 12 21.749C12.1165 21.749 12.2314 21.7215 12.3353 21.6686C12.4392 21.6157 12.5291 21.5391 12.5977 21.4448C14.25 19.2136 18.75 12.7533 18.75 8.67188C18.75 5.12766 15.7266 2.25 12 2.25Z" fill="white" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M12 11.25C13.2426 11.25 14.25 10.2426 14.25 9C14.25 7.75736 13.2426 6.75 12 6.75C10.7574 6.75 9.75 7.75736 9.75 9C9.75 10.2426 10.7574 11.25 12 11.25Z" fill="#1C1714" stroke="#1C1714" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        {%- endif -%}
+
+                        {%- if stblk.label == 'Contact us' -%}
+                          <svg
+                            width='24'
+                            height='24'
+                            viewBox='0 0 24 24'
+                            fill='none'
+                            aria-hidden='true'
+                            focusable='false'
+                            xmlns='http://www.w3.org/2000/svg'
+                          >
+                            <path d="M12 3.75C10.3683 3.75 8.77325 4.23385 7.41655 5.14038C6.05984 6.0469 5.00242 7.33537 4.378 8.84286C3.75357 10.3504 3.5902 12.0092 3.90853 13.6095C4.22685 15.2098 5.01259 16.6798 6.16637 17.8336C7.32016 18.9874 8.79017 19.7732 10.3905 20.0915C11.9909 20.4098 13.6497 20.2464 15.1571 19.622C16.6646 18.9976 17.9531 17.9402 18.8596 16.5835C19.7662 15.2268 20.25 13.6317 20.25 12C20.25 9.81196 19.3808 7.71354 17.8336 6.16637C16.2865 4.61919 14.188 3.75 12 3.75Z" fill="white" stroke="white" stroke-width="2" stroke-miterlimit="10"/>
+                            <path d="M9.375 9.48246C9.375 9.48246 9.41438 8.66215 10.2923 7.95574C10.8131 7.53621 11.4375 7.4148 12 7.40636C12.5123 7.3998 12.9698 7.48464 13.2436 7.61496C13.7123 7.83808 14.625 8.38277 14.625 9.54105C14.625 10.7598 13.8281 11.3134 12.9202 11.9223C12.0122 12.5312 11.7656 13.1922 11.7656 13.8751" stroke="#1C1714" stroke-width="2" stroke-miterlimit="10" stroke-linecap="round"/>
+                            <path d="M11.7188 17.25C12.2365 17.25 12.6562 16.8303 12.6562 16.3125C12.6562 15.7947 12.2365 15.375 11.7188 15.375C11.201 15.375 10.7812 15.7947 10.7812 16.3125C10.7812 16.8303 11.201 17.25 11.7188 17.25Z" fill="#1C1714"/>
+                          </svg>
+                        {%- endif -%}
+
+                        {%- if stblk.icon != blank -%}
+                          <img
+                            src='{{- stblk.icon | image_url: width: 40 -}}'
+                            alt='{{ stblk.label }}'
+                            class='footer__additional-icon'
+                            loading='lazy'
+                            width='{{ stblk.icon.width }}'
+                            height='{{ stblk.icon.height }}'
+                          >
+                        {%- endif -%}
+                        {{- stblk.label -}}
+                      </a>
+                    {%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+
+                {% if section.settings.show_region_selector %}
+                  {%- assign region_selector = true -%}
+                {% endif %}
+
+                <div class='footer-region'>
+                  <nav class='region' aria-label='Region selector'>
+                    <ul class='HorizontalList HorizontalList--spacingLoose hidden-pocket hidden-lap'>
+                      {% if region_selector %}
+                        <li class='region-tem'>
+                          <geo-location-trigger
+                            data-countries-list='
+                              [
+                                {% for country in settings.countries %}
+                                  {
+                                    "name": "{{ country.full_name }}",
+                                    "code": "{{ country.iso_code }}",
+                                    "currency": "{{ country.currency }}",
+                                    "flag": "{{ country.flag | image_url }}",
+                                    "link": "{{ country.link }}",
+                                    "allocations": {% if country.allocations %}{{ country.allocations }}{% else %}[]{% endif %}
+                                  }{% unless forloop.last %},{% endunless %}
+                                {% endfor %}
+                              ]
+                            '
+                          ></geo-location-trigger>
+                          {% comment %}
+                            <modal-opener class="no-js-hidden" data-modal="#region-modal-popup">
+                                <button type="button" class="btn-region" data-action="open-modal" aria-controls="modal-region-selector">
+                                    {% comment %} {{ current_country_button_label }}  {% endcomment %}
+                                    <span class=country-flag><img src="{{ country_flag | asset_url }}" alt="" loading="lazy" /></span>
+                                    <span class=country-name>{{ country_label }}</span>
+                                    {%- render 'icon' with 'select-arrow' -%}
+                                </button>
+                            </modal-opener>
+                          {% endcomment %}
+                        </li>
+                      {% endif %}
+                      {% if localization_form != blank %}
+                        <li class='region-tem'>
+                          {{ localization_form }}
+                        </li>
+                      {% endif %}
+                    </ul>
+                  </nav>
+                </div>
+              </div>
+            </div>
+            <div class='footer__center grid__item footer__menus footer__menus--desktop'>
+              <div class='footer__menus-inner grid grid--3 '>
+                {%- for block in section.blocks -%}
+                  <div
+                    class='footer__menu grid__item{% if block.type == 'link_list' %} footer-block--menu{% endif %}'
+                    {{ block.shopify_attributes }}
+                  >
+                    {%- if block.settings.heading != blank -%}
+                      <h2 class='footer__menu-heading'>
+                        {{- block.settings.heading | escape -}}
+                      </h2>
+                    {%- endif -%}
+                    {%- case block.type -%}
+                      {%- when 'link_list' -%}
+                        {%- if block.settings.menu != blank -%}
+                          <ul class='footer__menu-details list-unstyled'>
+                            {%- for link in block.settings.menu.links -%}
+                              <li>
+                                <a
+                                  href='{{ link.url }}'
+                                  class='footer__menu-item link link--text list-menu__item list-menu__item--link{% if link.active %} list-menu__item--active{% endif %}'
+                                >
+                                  {{ link.title }}
+                                </a>
+                              </li>
+                            {%- endfor -%}
+                          </ul>
+                        {%- endif -%}
+                    {%- endcase -%}
+                  </div>
+                {%- endfor -%}
+              </div>
+            </div>
+          {%- endif -%}
+          <div class='footer__right grid__item'>
+            {%- if section.settings.newsletter_enable -%}
+              <div class='footer__newsletter'>
+                {%- if section.settings.newsletter_heading != blank -%}
+                  <h2 class='footer__newsletter-heading'>
+                    {{ section.settings.newsletter_heading | escape }}
+                  </h2>
+                {%- endif -%}
+                {%- if section.settings.newsletter_subheading != blank -%}
+                  <p class='footer__newsletter-subheading'>
+                    {{ section.settings.newsletter_subheading | escape }}
+                  </p>
+                {%- endif -%}
+                {%- form 'customer',
+                  id: 'ContactFooter',
+                  class: 'footer__newsletter-form newsletter-form',
+                  aria-label: 'Footer newsletter signup'
+                -%}
+                  <input
+                    type='hidden'
+                    name='contact[tags]'
+                    value='newsletter'
+                  >
+                  <div class='newsletter-form__field-wrapper'>
+                    <div class='footer__newsletter-field field'>
+                      {% if section.settings.klaviyo_event == blank %}
+                        <input
+                          id='NewsletterForm--{{ section.id }}'
+                          type='email'
+                          name='contact[email]'
+                          class='field__input footer__newsletter-input'
+                          value='{{ form.email }}'
+                          aria-required='true'
+                          autocorrect='off'
+                          autocapitalize='off'
+                          autocomplete='email'
+                          {% if form.errors %}
+                            autofocus
+                            aria-invalid='true'
+                            aria-describedby='ContactFooter-error'
+                          {% elsif form.posted_successfully? %}
+                            aria-describedby='ContactFooter-success'
+                          {% endif %}
+                          placeholder='{{ 'newsletter.label' | t }}'
+                          required
+                        >
+                        <label
+                          class='field__label'
+                          for='NewsletterForm--{{ section.id }}'
+                        >
+                          {{ 'newsletter.label' | t }}
+                        </label>
+                      {% endif %}
+                      <button
+                        type='submit'
+                        class='button footer__newsletter-button'
+                        name='commit'
+                        id='Subscribe'
+                        aria-label='{{ 'newsletter.button_label' | t }}'
+                        {% if klaviyo_form_id != blank %}
+                          data-klaviyo-form-id='{{ klaviyo_form_id | escape }}'
+                        {% endif %}
+                      >
+                        {{- 'newsletter.button_label' | t -}}
+                      </button>
+                    </div>
+                  </div>
+                  {%- if form.posted_successfully? -%}
+                    <div
+                      class='message-wrapper message-success newsletter-form__message newsletter-form__message--success form__message '
+                      id='ContactFooter-success'
+                      tabindex='-1'
+                      autofocus
+                    >
+                      {{ 'newsletter.success' | t }}
+                    </div>
+                  {%- else -%}
+                    {%- if form.errors -%}
+                      <div
+                        class='message-wrapper message-error newsletter-form__message form__message'
+                        id='ContactFooter-error'
+                      >
+                        {{ form.errors.translated_fields.email | capitalize }}
+                        {{ form.errors.messages.email }}
+                      </div>
+                    {%- else -%}
+                      {%- if form.tags == 'newsletter' -%}
+                        <div
+                          class='message-wrapper message-error newsletter-form__message form__message'
+                          id='ContactFooter-error'
+                        >
+                          {{ section.settings.newsletter_form_error_message }}
+                        </div>
+                      {%- endif -%}
+                    {%- endif -%}
+                  {%- endif -%}
+                {%- endform -%}
+              </div>
+            {%- endif -%}
+            <div class='footer__menus footer__menus--mobile grid__item'>
+              {%- for block in section.blocks -%}
+                {%- if block.type == 'link_list' -%}
+                  <div class='footer__menu-accordion product__accordion'>
+                    <details id='Details-{{ block.id }}-{{ section.id }}'>
+                      <summary
+                        class='accordion-heading'
+                        id='Summary-{{ block.id }}-{{ section.id }}'
+                      >
+                        <h2 class='footer__menu-heading'>
+                          {{- block.settings.heading | escape -}}
+                        </h2>
+                        {% render 'icon' with 'chevron-down' %}
+                      </summary>
+                      <div
+                        class='accordion__content'
+                        id='CollapsibleAccordion-{{ block.id }}-{{ section.id }}'
+                        role='region'
+                        aria-labelledby='Summary-{{ block.id }}-{{ section.id }}'
+                      >
+                        {%- if block.settings.menu != blank -%}
+                          <ul class='footer__menu-details list-unstyled'>
+                            {%- for link in block.settings.menu.links -%}
+                              <li>
+                                <a
+                                  href='{{ link.url }}'
+                                  class='footer__menu-item link link--text list-menu__item list-menu__item--link{% if link.active %} list-menu__item--active{% endif %}'
+                                >
+                                  {{ link.title }}
+                                </a>
+                              </li>
+                            {%- endfor -%}
+                          </ul>
+                        {%- endif -%}
+                      </div>
+                    </details>
+                  </div>
+                {%- endif -%}
+              {%- endfor -%}
+            </div>
+            {%- if section.settings.show_social -%}
+              <ul
+                class='footer__list-social list-unstyled list-social'
+                role='list'
+              >
+                {%- if settings.social_twitter_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_twitter_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-twitter' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.twitter' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_facebook_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_facebook_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon' with 'facebook' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.facebook' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_pinterest_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_pinterest_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-pinterest' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.pinterest' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_instagram_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_instagram_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon' with 'instagram' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.instagram' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_tiktok_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_tiktok_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-tiktok' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.tiktok' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_tumblr_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_tumblr_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-tumblr' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.tumblr' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_snapchat_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_snapchat_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-snapchat' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.snapchat' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_youtube_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_youtube_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-youtube' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.youtube' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+                {%- if settings.social_vimeo_link != blank -%}
+                  <li class='list-social__item'>
+                    <a
+                      href='{{ settings.social_vimeo_link }}'
+                      class='link list-social__link'
+                      target='_blank'
+                    >
+                      {%- render 'icon-vimeo' -%}
+                      <span class='visually-hidden'>
+                        {{- 'general.social.links.vimeo' | t -}}
+                      </span>
+                    </a>
+                  </li>
+                {%- endif -%}
+              </ul>
+            {%- endif -%}
+            <div class='social-text'>
+              <p>{{ section.settings.social_text }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    {%- endif -%}
+
+    <div class='footer__content-bottom'>
+      <div class='container'>
+        <div class='footer__content-bottom-wrapper'>
+          <div class='footer__column footer__localization isolate'>
+            {%- if section.settings.enable_country_selector
+              and localization.available_countries.size > 1
+            -%}
+              <noscript>
+                {%- form 'localization',
+                  id: 'FooterCountryFormNoScript',
+                  class: 'localization-form'
+                -%}
+                  <div class='localization-form__select'>
+                    <h2
+                      class='visually-hidden'
+                      id='FooterCountryLabelNoScript'
+                    >
+                      {{ 'localization.country_label' | t }}
+                    </h2>
+                    <select
+                      class='localization-selector link'
+                      name='country_code'
+                      aria-labelledby='FooterCountryLabelNoScript'
+                    >
+                      {%- for country in localization.available_countries -%}
+                        <option
+                          value='{{ country.iso_code }}'
+                          {%- if country.iso_code
+                              == localization.country.iso_code
+                          %}
+                            selected
+                          {% endif %}
+                        >
+                          {{ country.name }} ({{ country.currency.iso_code }}
+                          {{ country.currency.symbol }})
+                        </option>
+                      {%- endfor -%}
+                    </select>
+                    {% render 'icon-caret' %}
+                  </div>
+                  <button class='button button--tertiary'>
+                    {{ 'localization.update_country' | t }}
+                  </button>
+                {%- endform -%}
+              </noscript>
+              <localization-form>
+                {%- form 'localization',
+                  id: 'FooterCountryForm',
+                  class: 'localization-form'
+                -%}
+                  <div class='no-js-hidden'>
+                    <h2
+                      class='caption-large text-body'
+                      id='FooterCountryLabel'
+                    >
+                      {{ 'localization.country_label' | t }}
+                    </h2>
+                    <div class='disclosure'>
+                      <button
+                        type='button'
+                        class='disclosure__button localization-form__select localization-selector link link--text caption-large'
+                        aria-expanded='false'
+                        aria-controls='FooterCountryList'
+                        aria-describedby='FooterCountryLabel'
+                      >
+                        {{ localization.country.name }} (
+                        {{- localization.country.currency.iso_code }}
+                        {{ localization.country.currency.symbol }})
+                        {% render 'icon-caret' %}
+                      </button>
+                      <div class='disclosure__list-wrapper' hidden>
+                        <ul
+                          id='FooterCountryList'
+                          role='list'
+                          class='disclosure__list list-unstyled'
+                        >
+                          {%- for country in localization.available_countries -%}
+                            <li class='disclosure__item' tabindex='-1'>
+                              <a
+                                class='link link--text disclosure__link caption-large{% if country.iso_code == localization.country.iso_code %} disclosure__link--active{% endif %} focus-inset'
+                                href='#'
+                                {% if country.iso_code
+                                    == localization.country.iso_code
+                                %}
+                                  aria-current='true'
+                                {% endif %}
+                                data-value='{{ country.iso_code }}'
+                              >
+                                {{ country.name }}
+                                <span class='localization-form__currency'
+                                  >({{ country.currency.iso_code }}
+                                  {{ country.currency.symbol }})</span
+                                >
+                              </a>
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      </div>
+                    </div>
+                    <input
+                      type='hidden'
+                      name='country_code'
+                      value='{{ localization.country.iso_code }}'
+                    >
+                  </div>
+                {%- endform -%}
+              </localization-form>
+            {%- endif -%}
+
+            {%- if section.settings.enable_language_selector
+              and localization.available_languages.size > 1
+            -%}
+              <noscript>
+                {%- form 'localization',
+                  id: 'FooterLanguageFormNoScript',
+                  class: 'localization-form'
+                -%}
+                  <div class='localization-form__select'>
+                    <h2
+                      class='visually-hidden'
+                      id='FooterLanguageLabelNoScript'
+                    >
+                      {{ 'localization.language_label' | t }}
+                    </h2>
+                    <select
+                      class='localization-selector link'
+                      name='locale_code'
+                      aria-labelledby='FooterLanguageLabelNoScript'
+                    >
+                      {%- for language in localization.available_languages -%}
+                        <option
+                          value='{{ language.iso_code }}'
+                          lang='{{ language.iso_code }}'
+                          {%- if language.iso_code
+                              == localization.language.iso_code
+                          %}
+                            selected
+                          {% endif %}
+                        >
+                          {{ language.endonym_name | capitalize }}
+                        </option>
+                      {%- endfor -%}
+                    </select>
+                    {% render 'icon-caret' %}
+                  </div>
+                  <button class='button button--tertiary'>
+                    {{ 'localization.update_language' | t }}
+                  </button>
+                {%- endform -%}
+              </noscript>
+
+              <localization-form>
+                {%- form 'localization',
+                  id: 'FooterLanguageForm',
+                  class: 'localization-form'
+                -%}
+                  <div class='no-js-hidden'>
+                    <h2
+                      class='caption-large text-body'
+                      id='FooterLanguageLabel'
+                    >
+                      {{ 'localization.language_label' | t }}
+                    </h2>
+                    <div class='disclosure'>
+                      <button
+                        type='button'
+                        class='disclosure__button localization-form__select localization-selector link link--text caption-large'
+                        aria-expanded='false'
+                        aria-controls='FooterLanguageList'
+                        aria-describedby='FooterLanguageLabel'
+                      >
+                        {{ localization.language.endonym_name | capitalize }}
+                        {% render 'icon-caret' %}
+                      </button>
+                      <div class='disclosure__list-wrapper' hidden>
+                        <ul
+                          id='FooterLanguageList'
+                          role='list'
+                          class='disclosure__list list-unstyled'
+                        >
+                          {%- for language in localization.available_languages -%}
+                            <li class='disclosure__item' tabindex='-1'>
+                              <a
+                                class='link link--text disclosure__link caption-large{% if language.iso_code == localization.language.iso_code %} disclosure__link--active{% endif %} focus-inset'
+                                href='#'
+                                hreflang='{{ language.iso_code }}'
+                                lang='{{ language.iso_code }}'
+                                {% if language.iso_code
+                                    == localization.language.iso_code
+                                %}
+                                  aria-current='true'
+                                {% endif %}
+                                data-value='{{ language.iso_code }}'
+                              >
+                                {{ language.endonym_name | capitalize }}
+                              </a>
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      </div>
+                    </div>
+                    <input
+                      type='hidden'
+                      name='locale_code'
+                      value='{{ localization.language.iso_code }}'
+                    >
+                  </div>
+                {%- endform -%}
+              </localization-form>
+            {%- endif -%}
+          </div>
+          <div class='footer__column footer__column--info'>
+            {%- if section.settings.payment_enable -%}
+              <div class='footer__payment'>
+                <span class='visually-hidden'>
+                  {{- 'sections.footer.payment' | t -}}
+                </span>
+                {%- if section.settings.icon_payment -%}
+                  <ul class='list list-payment' role='list'>
+                    {%- for type in shop.enabled_payment_types -%}
+                      <li class='list-payment__item'>
+                        {{
+                          type
+                          | payment_type_svg_tag: class: 'icon icon--full-color'
+                        }}
+                      </li>
+                    {%- endfor -%}
+                  </ul>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+            <div class='footer__copyright visually-hidden'>
+              <small class='copyright__content'>
+                {{ shop.name | link_to: routes.root_url }}
+              </small>
+              <small class='copyright__content visually-hidden'>
+                {{- powered_by_link -}}
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class='footer-region'>
+          <nav
+            class='region'
+            aria-label='Footer region and payment information'
+          >
+            <ul class='HorizontalList HorizontalList--spacingLoose hidden-pocket hidden-lap'>
+              {% if region_selector %}
+                <li class='footer__copyright-icon'>
+                  {%- if section.settings.icon_copyright -%}
+                    {%- assign icon_copyright = section.settings.icon_copyright -%}
+                    {%- assign icon_copyright_width = 11
+                      | times: icon_copyright.aspect_ratio
+                      | round
+                    -%}
+                    <img
+                      src='{{- icon_copyright | image_url -}}'
+                      alt='payment method'
+                      class='copyright-icon'
+                      loading='lazy'
+                      width='{{ icon_copyright_width }}'
+                      height='11'
+                    >
+                  {%- endif -%}
+                </li>
+              {% endif %}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    if (!customElements.get('localization-form')) {
+      class LocalizationForm extends HTMLElement {
+        constructor() {
+          super();
+          this.elements = {
+            input: this.querySelector(
+              'input[name="locale_code"], input[name="country_code"]'
+            ),
+            button: this.querySelector('button'),
+            panel: this.querySelector('.disclosure__list-wrapper'),
+          };
+          this.elements.button.addEventListener(
+            'click',
+            this.openSelector.bind(this)
+          );
+          this.elements.button.addEventListener(
+            'focusout',
+            this.closeSelector.bind(this)
+          );
+          this.addEventListener('keyup', this.onContainerKeyUp.bind(this));
+
+          this.querySelectorAll('a').forEach((item) =>
+            item.addEventListener('click', this.onItemClick.bind(this))
+          );
+        }
+
+        hidePanel() {
+          this.elements.button.setAttribute('aria-expanded', 'false');
+          this.elements.panel.setAttribute('hidden', true);
+        }
+
+        onContainerKeyUp(event) {
+          if (event.code.toUpperCase() !== 'ESCAPE') return;
+
+          this.hidePanel();
+          this.elements.button.focus();
+        }
+
+        onItemClick(event) {
+          event.preventDefault();
+          const form = this.querySelector('form');
+          this.elements.input.value = event.currentTarget.dataset.value;
+          if (form) form.submit();
+        }
+
+        openSelector() {
+          this.elements.button.focus();
+          this.elements.panel.toggleAttribute('hidden');
+          this.elements.button.setAttribute(
+            'aria-expanded',
+            (
+              this.elements.button.getAttribute('aria-expanded') === 'false'
+            ).toString()
+          );
+        }
+
+        closeSelector(event) {
+          const shouldClose =
+            event.relatedTarget && event.relatedTarget.nodeName === 'BUTTON';
+          if (event.relatedTarget === null || shouldClose) {
+            this.hidePanel();
+          }
+        }
+      }
+
+      customElements.define('localization-form', LocalizationForm);
+    }
+  </script>
+{%- else -%}
+  <style>
+    #shopify-section-{{ section.id }} {
+      display: none !important;
+      height: 0 !important;
+      min-height: 0 !important;
+    }
+  </style>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.footer.name",
+  "blocks": [
+    {
+      "type": "link_list",
+      "name": "t:sections.footer.blocks.link_list.name",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "default": "Quick links",
+          "label": "t:sections.footer.blocks.link_list.settings.heading.label"
+        },
+        {
+          "type": "link_list",
+          "id": "menu",
+          "default": "footer",
+          "label": "t:sections.footer.blocks.link_list.settings.menu.label",
+          "info": "t:sections.footer.blocks.link_list.settings.menu.info"
+        }
+      ]
+    },
+    {
+      "type": "newsletter",
+      "name": "Newsletter Column",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Stay Connected"
+        },
+        {
+          "type": "text",
+          "id": "subtext",
+          "label": "Subtext",
+          "default": "Subscribe for updates on new releases and exclusive offers."
+        }
+      ]
+    },
+    {
+      "type": "additional",
+      "name": "Additional element",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "icon",
+          "label": "Icon"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Store"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        }
+      ]
+    },
+    {
+      "type": "footer_top",
+      "name": "Footer Top Section",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "bg_footertop",
+          "label": "Background footer top desktop"
+        },
+        {
+          "type": "image_picker",
+          "id": "bg_footertop_mobile",
+          "label": "Background footer top mobile"
+        },
+        {
+          "type": "image_picker",
+          "id": "footer_logo",
+          "label": "Logo footer top"
+        },
+        {
+          "type": "url",
+          "id": "footer_logo_link",
+          "label": "Logo footer link"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Footer top title",
+          "default": "Join the 2XU Crew"
+        },
+        {
+          "type": "text",
+          "id": "subtext",
+          "label": "Sub Text",
+          "default": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vitae tristique ac lacus ac."
+        },
+        {
+          "type": "text",
+          "id": "signup",
+          "label": "Button Signup",
+          "default": "Sign up for free"
+        },
+        {
+          "type": "url",
+          "id": "signup_link",
+          "label": "Button signup link"
+        },
+        {
+          "type": "image_picker",
+          "id": "icon_signup",
+          "label": "Icon Signup White"
+        },
+        {
+          "type": "image_picker",
+          "id": "icon_signup_hover",
+          "label": "Icon Signup Black"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_footer",
+      "label": "Enable old footer",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.header__1.content",
+      "info": "t:sections.footer.settings.header__1.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "newsletter_enable",
+      "default": true,
+      "label": "t:sections.footer.settings.newsletter_enable.label"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_heading",
+      "default": "Get 10% off your first order.",
+      "label": "t:sections.footer.settings.newsletter_heading.label"
+    },
+    {
+      "type": "textarea",
+      "id": "newsletter_subheading",
+      "label": "Subheading",
+      "default": "Subscribe and be the first to hear about sales, new arrivals and more."
+    },
+    {
+      "type": "text",
+      "id": "klaviyo_event",
+      "label": "Klaviyo form trigger",
+      "info": "Legacy openForm snippets are converted to a safe form trigger. Arbitrary JavaScript is not executed."
+    },
+    {
+      "type": "text",
+      "id": "newsletter_form_error_message",
+      "label": "Newsletter Form Error Message",
+      "default": "Your email is already subscribed."
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.header__2.content",
+      "info": "t:sections.footer.settings.header__2.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_social",
+      "default": false,
+      "label": "t:sections.footer.settings.show_social.label"
+    },
+    {
+      "type": "text",
+      "id": "social_text",
+      "label": "Social Text",
+      "default": "Human Performance. Multiplied"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.header__3.content",
+      "info": "t:sections.footer.settings.header__4.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_country_selector",
+      "default": true,
+      "label": "t:sections.footer.settings.enable_country_selector.label"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.header__5.content",
+      "info": "t:sections.footer.settings.header__6.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_language_selector",
+      "default": true,
+      "label": "t:sections.footer.settings.enable_language_selector.label"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.header__7.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "payment_enable",
+      "default": true,
+      "label": "t:sections.footer.settings.payment_enable.label"
+    },
+    {
+      "type": "image_picker",
+      "id": "icon_payment",
+      "label": "Icon Payment Method"
+    },
+    {
+      "type": "image_picker",
+      "id": "icon_copyright",
+      "label": "Icon Copyright"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_region_selector",
+      "label": "Show region selector",
+      "default": true
+    }
+  ],
+  "default": {
+    "blocks": [
+      {
+        "type": "link_list"
+      },
+      {
+        "type": "link_list"
+      },
+      {
+        "type": "link_list"
+      }
+    ]
+  }
+}
+{% endschema %}

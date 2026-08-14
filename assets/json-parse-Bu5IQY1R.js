@@ -1,0 +1,1 @@
+const t=r=>{if(typeof r=="string")try{return JSON.parse(r)}catch(e){return console.error("Error parsing json string",e,r),null}return r},n=r=>new DOMParser().parseFromString(r,"text/html").documentElement.textContent;export{n as h,t as p};

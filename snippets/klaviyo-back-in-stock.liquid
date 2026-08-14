@@ -1,0 +1,113 @@
+{% if settings.use_back_in_stock == true
+  and settings.klaviyo_public_api_key != blank
+%}
+  <script>
+    (function () {
+      if (window.__klaviyoBackInStockLoaded) return;
+
+      var initSettings = {
+        account: {{ settings.klaviyo_public_api_key | json }},
+        {% if settings.include_subscribe_bis == true and settings.newsletter_subscription_list_id != blank %}
+          list: {{ settings.newsletter_subscription_list_id | json }},
+        {% endif %}
+        platform: 'shopify',
+      };
+
+      function setKlaviyoBackInStockFrameTitle() {
+        var frame = document.getElementById('klaviyo-bis-iframe');
+        if (frame && !frame.getAttribute('title')) {
+          frame.setAttribute('title', 'Klaviyo back in stock signup');
+        }
+      }
+
+      function initBackInStock() {
+        var klaviyo = window.klaviyo;
+        if (
+          window.__klaviyoBackInStockLoaded ||
+          !klaviyo ||
+          typeof klaviyo.init !== 'function' ||
+          typeof klaviyo.enable !== 'function'
+        ) {
+          return;
+        }
+
+        window.__klaviyoBackInStockLoaded = true;
+        klaviyo.init(initSettings);
+        klaviyo.enable('backinstock', {
+          trigger: {
+            product_page_text: {{ 'klaviyo.product_page_text' | t | json }},
+            product_page_class:
+              'tw-text-2xs lg:tw-text-xs tw-text-2xu-black tw-leading-4',
+            product_page_text_align: 'center',
+            product_page_margin: '0px',
+            alternate_anchor: 'BIS_trigger',
+            replace_anchor: true,
+          },
+          modal: {
+            headline: '{product_name}',
+            body_content: {{ 'klaviyo.modal.body_content' | t | json }},
+            email_field_label:
+              {{ 'klaviyo.modal.email_field_label' | t | json }},
+            newsletter_subscribe_label:
+              {{ 'klaviyo.modal.newsletter_subscribe_label_html' | t | json }},
+            button_label: {{ 'klaviyo.modal.button_label' | t | json }},
+            subscription_success_label:
+              {{ 'klaviyo.modal.subscription_success_label' | t | json }},
+            footer_content: '',
+            drop_background_color: '#1C1714',
+            background_color: '#fff',
+            text_color: '#1C1714',
+            button_text_color: '#fff',
+            button_background_color: '#1C1714',
+            close_button_color: '#353332',
+            error_background_color: '#DC2626',
+            error_text_color: '#ffffff',
+            success_background_color: '#22946B',
+            success_text_color: '#ffffff',
+            additional_styles:
+              "@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700;900&display=swap'); body h1, body h2, body h3 { font-family: 'Fira Sans', Arial, sans-serif !important; font-weight: 700 !important; }",
+          },
+        });
+
+        setKlaviyoBackInStockFrameTitle();
+        if ('MutationObserver' in window && document.body) {
+          new MutationObserver(setKlaviyoBackInStockFrameTitle).observe(
+            document.body,
+            {
+              childList: true,
+              subtree: true,
+            }
+          );
+        }
+      }
+
+      function loadKlaviyoOnsite() {
+        window.klaviyo = window.klaviyo || [];
+
+        var existingScript = document.querySelector(
+          'script[src*="a.klaviyo.com/media/js/onsite/onsite.js"]'
+        );
+
+        if (existingScript) {
+          if (window.klaviyo && typeof window.klaviyo.init === 'function') {
+            initBackInStock();
+            return;
+          }
+
+          existingScript.addEventListener('load', initBackInStock, {
+            once: true,
+          });
+          return;
+        }
+
+        var script = document.createElement('script');
+        script.src = 'https://a.klaviyo.com/media/js/onsite/onsite.js';
+        script.async = true;
+        script.onload = initBackInStock;
+        document.head.appendChild(script);
+      }
+
+      loadKlaviyoOnsite();
+    })();
+  </script>
+{% endif %}

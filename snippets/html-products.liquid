@@ -1,0 +1,37 @@
+{%- assign merch_tiles = collection.metafields.custom.merch_tiles.value -%}
+{%- liquid
+  assign product_limit = limit | default: collection.products.size
+  assign product_image_sizes = image_sizes | default: '(min-width: 768px) 330px, 255px'
+  assign use_lite_cards = lite_cards | default: false
+-%}
+
+<div
+  class='tw-grid tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-x-2 tw-gap-y-8'
+  style='content-visibility: auto; contain-intrinsic-size: 1400px;'
+>
+  {%- for product in collection.products limit: product_limit -%}
+    {% assign product_loop_index = forloop.index %}
+    {% for merch_tile in merch_tiles %}
+      {% if merch_tile.position == product_loop_index %}
+        {% render 'html-merch-tile',
+          merch_tile: merch_tile,
+          image_sizes: product_image_sizes
+        %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+    {%- if use_lite_cards -%}
+      {%- render 'html-product-fallback-card',
+        product: product,
+        index: forloop.index0,
+        image_sizes: product_image_sizes
+      -%}
+    {%- else -%}
+      {%- render 'html-product-skeleton',
+        product: product,
+        index: forloop.index0,
+        image_sizes: product_image_sizes
+      -%}
+    {%- endif -%}
+  {%- endfor -%}
+</div>

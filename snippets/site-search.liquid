@@ -1,0 +1,162 @@
+{%- liquid
+  assign search_label = 'general.search.search' | t
+  assign search_placeholder = 'general.search.placeholder' | t
+  assign close_label = 'accessibility.close' | t
+  assign loading_label = 'accessibility.loading' | t
+-%}
+
+{%- if use_tagalys_search -%}
+  {% render 'flux-search-bar' %}
+{%- else -%}
+  <button
+    id='placeholder-search-button'
+    type='button'
+    aria-label='{{ search_label }}'
+    class='header__search-button header__icon-desktop'
+    data-native-search-open
+  >
+    <svg
+      class='icon icon-search'
+      viewBox='0 0 18 19'
+      aria-hidden='true'
+      focusable='false'
+      role='presentation'
+    >
+      <use href='#header-icon-search'></use>
+    </svg>
+  </button>
+
+  <button
+    type='button'
+    aria-label='{{ search_label }}'
+    class='header__search-button mobile'
+  >
+    <svg
+      class='icon icon-search'
+      viewBox='0 0 18 19'
+      aria-hidden='true'
+      focusable='false'
+      role='presentation'
+    >
+      <use href='#header-icon-search'></use>
+    </svg>
+  </button>
+
+  <predictive-search
+    class='predictive-search'
+    data-loading-text='{{ loading_label }}'
+  >
+    <form
+      action='{{ routes.search_url }}'
+      method='get'
+      role='search'
+      class='header__search-form'
+    >
+      <button
+        type='submit'
+        class='header__search-button'
+        aria-label='{{ search_label }}'
+      >
+        <svg
+          class='icon icon-search'
+          viewBox='0 0 18 19'
+          aria-hidden='true'
+          focusable='false'
+          role='presentation'
+        >
+          <use href='#header-icon-search'></use>
+        </svg>
+      </button>
+
+      <div class='search-input-text'>
+        <input
+          id='Search-In-Header'
+          class='header__search-input'
+          type='search'
+          name='q'
+          value='{{ search.terms | escape }}'
+          placeholder='{{ search_placeholder }}'
+          role='combobox'
+          aria-expanded='false'
+          aria-owns='predictive-search-results'
+          aria-controls='predictive-search-results'
+          aria-haspopup='listbox'
+          aria-autocomplete='list'
+          autocorrect='off'
+          autocomplete='off'
+          autocapitalize='off'
+          spellcheck='false'
+        >
+      </div>
+
+      <input type='hidden' name='type' value='product'>
+
+      <button
+        type='reset'
+        class='reset__button field__button hidden'
+        aria-label='Reset search'
+      >
+        {% render 'icon-close-small' %}
+      </button>
+
+      <button
+        type='button'
+        class='header__search-close'
+        aria-label='{{ close_label }}'
+      >
+        <svg
+          class='icon icon-close'
+          viewBox='0 0 18 17'
+          aria-hidden='true'
+          focusable='false'
+        >
+          <use href='#header-icon-close'></use>
+        </svg>
+      </button>
+
+      <button
+        type='button'
+        class='header__search-close-desktop'
+        aria-label='{{ close_label }}'
+      >
+        <svg
+          class='icon icon-close'
+          viewBox='0 0 18 17'
+          aria-hidden='true'
+          focusable='false'
+        >
+          <use href='#header-icon-close'></use>
+        </svg>
+      </button>
+
+      <div
+        class='predictive-search predictive-search--header'
+        tabindex='-1'
+        data-predictive-search
+      ></div>
+
+      <span
+        class='predictive-search-status visually-hidden'
+        role='status'
+        aria-hidden='true'
+      ></span>
+    </form>
+  </predictive-search>
+
+  <script>
+    document.addEventListener('click', function (event) {
+      if (!(event.target instanceof Element)) return;
+
+      var trigger = event.target.closest('[data-native-search-open]');
+      if (!trigger) return;
+
+      event.stopPropagation();
+      document.body.classList.add('search-desktop');
+
+      window.requestAnimationFrame(function () {
+        var input = document.querySelector('.header__search-input');
+        if (input) input.focus();
+      });
+    });
+  </script>
+{%- endif -%}

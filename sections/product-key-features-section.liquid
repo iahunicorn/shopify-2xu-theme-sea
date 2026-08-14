@@ -1,0 +1,192 @@
+{%- liquid
+  assign product = section.settings.product
+  assign key_features = product.metafields.custom.pdp_key_features_section.value
+  assign should_show = false
+  if key_features.heading_1 or key_features.body_1 or key_features.image_1
+    assign should_show = true
+  endif
+  if key_features.heading_2 or key_features.body_2 or key_features.image_2
+    assign should_show = true
+  endif
+  if key_features.heading_3 or key_features.body_3 or key_features.image_3
+    assign should_show = true
+  endif
+-%}
+{% if should_show %}
+  <section class='tw-bg-2xu-light-grey tw-w-full tw-pt-6 md:tw-pt-8 tw-pb-6 lg:tw-pb-12 tw-overflow-x-hidden'>
+    <h2 class='tw-text-base lg:tw-text-lg tw-font-normal tw-leading-6 tw-uppercase tw-px-4 md:tw-px-12 tw-pb-6 md:tw-pb-10'>
+      {{ section.settings.heading }}
+    </h2>
+    <div
+      tabindex='0'
+      role='region'
+      aria-label='{{ section.settings.heading | escape }}'
+      class='tw-flex lg:tw-justify-between tw-px-4 tw-pb-6 lg:tw-pb-4 md:tw-px-12 tw-overflow-x-scroll tw-h-auto lg:tw-overflow-hidden tw-gap-2'
+    >
+      {%- render 'fa-product-key-feature',
+        heading: key_features.heading_1,
+        body: key_features.body_1,
+        image: key_features.image_1
+      -%}
+      {%- render 'fa-product-key-feature',
+        heading: key_features.heading_2,
+        body: key_features.body_2,
+        image: key_features.image_2
+      -%}
+      {%- render 'fa-product-key-feature',
+        heading: key_features.heading_3,
+        body: key_features.body_3,
+        image: key_features.image_3
+      -%}
+    </div>
+    {% if template.name == 'product' %}
+      <script data-third-party-gate='allow'>
+        (function () {
+          if (window.__pdpKeyFeatureImageLoader) return;
+          window.__pdpKeyFeatureImageLoader = true;
+
+          var selector = 'img[data-key-feature-src]';
+
+          function loadImage(image) {
+            if (!image || !image.dataset.keyFeatureSrc) return;
+            image.sizes = image.dataset.keyFeatureSizes || image.sizes;
+            image.srcset = image.dataset.keyFeatureSrcset || image.srcset;
+            image.src = image.dataset.keyFeatureSrc;
+            image.removeAttribute('data-key-feature-src');
+            image.removeAttribute('data-key-feature-srcset');
+            image.removeAttribute('data-key-feature-sizes');
+          }
+
+          function loadAll() {
+            Array.prototype.forEach.call(
+              document.querySelectorAll(selector),
+              loadImage
+            );
+          }
+
+          function startNearViewportLoader() {
+            if (!('IntersectionObserver' in window)) {
+              window.addEventListener('scroll', loadAll, {
+                once: true,
+                passive: true,
+              });
+              window.setTimeout(loadAll, 8000);
+              return;
+            }
+
+            var observer = new IntersectionObserver(
+              function (entries) {
+                entries.forEach(function (entry) {
+                  if (!entry.isIntersecting) return;
+                  observer.unobserve(entry.target);
+                  loadImage(entry.target);
+                });
+              },
+              { rootMargin: '200px 0px' }
+            );
+
+            Array.prototype.forEach.call(
+              document.querySelectorAll(selector),
+              function (image) {
+                observer.observe(image);
+              }
+            );
+          }
+
+          function afterCriticalWindow(callback) {
+            var helperReadyEvent =
+              'theme:after-largest-contentful-paint-or-load-ready';
+            var fallbackTimeout;
+            var released = false;
+
+            function afterNextPaint(next) {
+              if (!window.requestAnimationFrame) {
+                window.setTimeout(next, 0);
+                return;
+              }
+
+              window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(next);
+              });
+            }
+
+            function cleanup() {
+              window.clearTimeout(fallbackTimeout);
+              window.removeEventListener(helperReadyEvent, useThemeHelper);
+              window.removeEventListener('load', fallbackRelease);
+            }
+
+            function release(next) {
+              if (released) return;
+              released = true;
+              cleanup();
+              next();
+            }
+
+            function fallbackRelease() {
+              release(function () {
+                afterNextPaint(callback);
+              });
+            }
+
+            function useThemeHelper() {
+              var afterLargestContentfulPaintOrLoad =
+                window.__themeAfterLargestContentfulPaintOrLoad;
+              if (!afterLargestContentfulPaintOrLoad) return false;
+
+              release(function () {
+                afterLargestContentfulPaintOrLoad(callback);
+              });
+              return true;
+            }
+
+            if (window.__themeAfterLargestContentfulPaintOrLoad) {
+              useThemeHelper();
+              return;
+            }
+
+            window.addEventListener(helperReadyEvent, useThemeHelper, {
+              once: true,
+            });
+
+            if (document.readyState === 'complete') {
+              fallbackRelease();
+              return;
+            }
+
+            window.addEventListener('load', fallbackRelease, { once: true });
+            fallbackTimeout = window.setTimeout(fallbackRelease, 8000);
+          }
+
+          afterCriticalWindow(startNearViewportLoader);
+        })();
+      </script>
+    {% endif %}
+  </section>
+{% endif %}
+
+{% schema %}
+{
+  "name": "F.A. Key Features Section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Key Features"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Select a product to display its key features"
+    }
+  ],
+  "presets": [
+    {
+      "category": "Product",
+      "name": "F.A. Key Features Section"
+    }
+  ]
+}
+{% endschema %}

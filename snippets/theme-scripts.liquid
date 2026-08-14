@@ -1,0 +1,87 @@
+<script>
+  (() => {
+    const productLinked = document.querySelector('product-linked');
+    if (!productLinked) return;
+
+    const loadScript = (src, onload, options = {}) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (onload && existing.dataset.loaded === 'true') {
+          onload();
+        } else if (onload) {
+          existing.addEventListener('load', onload, { once: true });
+        }
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = src;
+      if (options.type) {
+        script.type = options.type;
+        script.crossOrigin = 'anonymous';
+      } else {
+        script.defer = true;
+      }
+      script.dataset.thirdPartyGate = 'allow';
+      script.addEventListener(
+        'load',
+        () => {
+          script.dataset.loaded = 'true';
+          if (onload) onload();
+        },
+        { once: true }
+      );
+      document.body.appendChild(script);
+    };
+
+    const productCardSrc = '{{ 'section-product-card.js' | asset_url }}';
+    let productLinkedAssetsLoaded = false;
+    let productLinkedObserver;
+    const intentEvents = ['pointerdown', 'touchstart', 'keydown', 'scroll'];
+
+    const loadProductCard = () => {
+      loadScript(productCardSrc, null, { type: 'module' });
+    };
+
+    const cleanup = () => {
+      productLinkedObserver?.disconnect();
+      intentEvents.forEach((eventName) => {
+        window.removeEventListener(eventName, loadProductLinkedAssets);
+      });
+    };
+
+    function loadProductLinkedAssets() {
+      if (productLinkedAssetsLoaded) return;
+      productLinkedAssetsLoaded = true;
+      cleanup();
+
+      loadProductCard();
+    }
+
+    if ('IntersectionObserver' in window) {
+      productLinkedObserver = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          loadProductLinkedAssets();
+        },
+        { rootMargin: '800px 0px' }
+      );
+      productLinkedObserver.observe(productLinked);
+    } else if (document.readyState === 'complete') {
+      window.setTimeout(loadProductLinkedAssets, 1500);
+    } else {
+      window.addEventListener(
+        'load',
+        () => window.setTimeout(loadProductLinkedAssets, 1500),
+        { once: true }
+      );
+    }
+
+    intentEvents.forEach((eventName) => {
+      window.addEventListener(eventName, loadProductLinkedAssets, {
+        once: true,
+        passive: eventName !== 'keydown',
+      });
+    });
+  })();
+</script>

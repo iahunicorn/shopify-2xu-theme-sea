@@ -1,0 +1,137 @@
+{%- if settings.enable_third_party_gating == false -%}
+  {{- content -}}
+{%- else -%}
+{%- liquid
+  assign gate_content = content | default: ''
+  assign gate_location = location | default: 'body'
+  assign gate_parts = gate_content | split: '<script'
+  assign gate_script_close = '</script' | append: '>'
+  assign gate_essential_pattern_text = settings.third_party_gate_essential_patterns
+  assign gate_customer_pattern_text = settings.third_party_gate_customer_patterns
+  assign gate_security_pattern_text = settings.third_party_gate_security_patterns
+  assign gate_analytics_pattern_text = settings.third_party_gate_analytics_patterns
+  assign gate_marketing_pattern_text = settings.third_party_gate_marketing_patterns
+
+  assign gate_essential_patterns = gate_essential_pattern_text | downcase | newline_to_br | split: '<br />'
+  if gate_customer_pattern_text == nil
+    assign gate_customer_patterns = 'klaviyo.com/media/js/onsite|cdn-static.okendo.io|okendo' | split: '|'
+  else
+    assign gate_customer_patterns = gate_customer_pattern_text | downcase | newline_to_br | split: '<br />'
+  endif
+  if gate_security_pattern_text == nil
+    assign gate_security_patterns = 'forter.com' | split: '|'
+  else
+    assign gate_security_patterns = gate_security_pattern_text | downcase | newline_to_br | split: '<br />'
+  endif
+  if gate_analytics_pattern_text == nil
+    assign gate_analytics_patterns = 'googletagmanager.com|google-analytics.com|shopify-gtm-suite.getelevar.com|/a/elevar|elevar|clarity.ms|web-pixels-manager' | split: '|'
+  else
+    assign gate_analytics_patterns = gate_analytics_pattern_text | downcase | newline_to_br | split: '<br />'
+  endif
+  if gate_marketing_pattern_text == nil
+    assign gate_marketing_patterns = 'static.klaviyo.com/onsite/js|d3k81ch9hvuctc.cloudfront.net|tiktok.com|facebook.net|fbevents|googleads|doubleclick.net|pixel.byspotify.com' | split: '|'
+  else
+    assign gate_marketing_patterns = gate_marketing_pattern_text | downcase | newline_to_br | split: '<br />'
+  endif
+-%}
+{{ gate_parts.first }}
+{%- for gate_part in gate_parts offset: 1 -%}
+  {%- liquid
+    assign gate_script_chunks = gate_part | split: '</script>'
+    assign gate_script_body = gate_script_chunks[0]
+    assign gate_script_source = '<script' | append: gate_script_body | append: '</script>'
+    assign gate_test = gate_script_body | downcase
+    assign should_gate = true
+    assign gate_lane = 'standard'
+
+    if gate_test contains 'data-third-party-gate="delay"' or gate_test contains "data-third-party-gate='delay'"
+      assign should_gate = true
+    elsif gate_test contains 'data-third-party-gate="allow"' or gate_test contains "data-third-party-gate='allow'"
+      assign should_gate = false
+    elsif gate_test contains 'type="application/json"' or gate_test contains "type='application/json'" or gate_test contains 'type="application/ld+json"' or gate_test contains "type='application/ld+json'" or gate_test contains 'type="speculationrules"' or gate_test contains "type='speculationrules'"
+      assign should_gate = false
+    elsif gate_test contains 'id="apple-pay-shop-capabilities"' or gate_test contains "id='apple-pay-shop-capabilities'" or gate_test contains 'id="shopify-features"' or gate_test contains "id='shopify-features'" or gate_test contains 'id="shop-js-analytics"' or gate_test contains "id='shop-js-analytics'" or gate_test contains 'id="__st"' or gate_test contains "id='__st'" or gate_test contains 'id="captcha-bootstrap"' or gate_test contains "id='captcha-bootstrap'" or gate_test contains 'id="shopify-cfh-end"' or gate_test contains "id='shopify-cfh-end'"
+      assign should_gate = false
+    elsif gate_test contains 'shopify.shop =' or gate_test contains 'shopify.locale =' or gate_test contains 'shopify.currency =' or gate_test contains 'shopify.routes' or gate_test contains 'shopify.modules' or gate_test contains 'shopify.loadfeatures' or gate_test contains 'shopifypay' or gate_test contains 'signinwithshop' or gate_test contains 'shopify.featureassets'
+      assign should_gate = false
+    elsif gate_test contains 'shopify.paymentbutton' or gate_test contains 'shopify.dynamic_checkout' or gate_test contains 'data-source-attribution="shopify.loadfeatures"' or gate_test contains "data-source-attribution='shopify.loadfeatures'" or gate_test contains 'storefront/assets/storefront/load_feature' or gate_test contains 'storefront/assets/shopify_pay' or gate_test contains 'storefront-forms-hcaptcha' or gate_test contains 'origin_trials'
+      assign should_gate = false
+    elsif gate_test contains '/cdn/shop/t/' or gate_test contains 'shopifycloud'
+      assign should_gate = false
+    endif
+    if should_gate
+      for gate_pattern in gate_essential_patterns
+        assign gate_pattern = gate_pattern | strip
+        if gate_pattern != blank and gate_test contains gate_pattern
+          assign should_gate = false
+          break
+        endif
+      endfor
+    endif
+
+    if gate_test contains 'data-third-party-gate-lane="commerce"' or gate_test contains "data-third-party-gate-lane='commerce'" or gate_test contains 'data-third-party-lane="commerce"' or gate_test contains "data-third-party-lane='commerce'"
+      assign gate_lane = 'commerce'
+    elsif gate_test contains 'data-third-party-gate-lane="customer"' or gate_test contains "data-third-party-gate-lane='customer'" or gate_test contains 'data-third-party-lane="customer"' or gate_test contains "data-third-party-lane='customer'"
+      assign gate_lane = 'customer'
+    elsif gate_test contains 'data-third-party-gate-lane="security"' or gate_test contains "data-third-party-gate-lane='security'" or gate_test contains 'data-third-party-lane="security"' or gate_test contains "data-third-party-lane='security'"
+      assign gate_lane = 'security'
+    elsif gate_test contains 'data-third-party-gate-lane="analytics"' or gate_test contains "data-third-party-gate-lane='analytics'" or gate_test contains 'data-third-party-lane="analytics"' or gate_test contains "data-third-party-lane='analytics'"
+      assign gate_lane = 'analytics'
+    elsif gate_test contains 'data-third-party-gate-lane="marketing"' or gate_test contains "data-third-party-gate-lane='marketing'" or gate_test contains 'data-third-party-lane="marketing"' or gate_test contains "data-third-party-lane='marketing'"
+      assign gate_lane = 'marketing'
+    endif
+
+    if gate_lane == 'standard'
+      for gate_pattern in gate_customer_patterns
+        assign gate_pattern = gate_pattern | strip
+        if gate_pattern != blank and gate_test contains gate_pattern
+          assign gate_lane = 'customer'
+          break
+        endif
+      endfor
+    endif
+    if gate_lane == 'standard'
+      for gate_pattern in gate_security_patterns
+        assign gate_pattern = gate_pattern | strip
+        if gate_pattern != blank and gate_test contains gate_pattern
+          assign gate_lane = 'security'
+          break
+        endif
+      endfor
+    endif
+    if gate_lane == 'standard'
+      for gate_pattern in gate_analytics_patterns
+        assign gate_pattern = gate_pattern | strip
+        if gate_pattern != blank and gate_test contains gate_pattern
+          assign gate_lane = 'analytics'
+          break
+        endif
+      endfor
+    endif
+    if gate_lane == 'standard'
+      for gate_pattern in gate_marketing_patterns
+        assign gate_pattern = gate_pattern | strip
+        if gate_pattern != blank and gate_test contains gate_pattern
+          assign gate_lane = 'marketing'
+          break
+        endif
+      endfor
+    endif
+  -%}
+  {%- if should_gate and request.design_mode == false -%}
+    <template
+      data-third-party-gated-script
+      data-third-party-location='{{ gate_location | escape }}'
+      data-third-party-gate-lane='{{ gate_lane | escape }}'
+    >
+      {{- gate_script_source -}}
+    </template>
+  {%- else -%}
+    {{ gate_script_source }}
+  {%- endif -%}
+  {%- for gate_after in gate_script_chunks offset: 1 -%}
+    {%- unless forloop.first -%}{{ gate_script_close }}{%- endunless -%}
+    {{ gate_after }}
+  {%- endfor -%}
+{%- endfor -%}
+{%- endif -%}

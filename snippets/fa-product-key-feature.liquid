@@ -1,0 +1,75 @@
+{% if image and heading and body %}
+  {%- liquid
+    assign defer_key_feature_image = false
+    if template.name == 'product'
+      assign defer_key_feature_image = true
+    endif
+    assign feature_image_src = image | image_url: width: 540, height: 675, crop: 'center'
+    capture feature_image_srcset
+      echo image | image_url: width: 200, height: 250, crop: 'center'
+      echo ' 200w, '
+      echo image | image_url: width: 270, height: 338, crop: 'center'
+      echo ' 270w, '
+      echo image | image_url: width: 362, height: 453, crop: 'center'
+      echo ' 362w, '
+      echo image | image_url: width: 420, height: 525, crop: 'center'
+      echo ' 420w, '
+      echo image | image_url: width: 480, height: 600, crop: 'center'
+      echo ' 480w, '
+      echo image | image_url: width: 540, height: 675, crop: 'center'
+      echo ' 540w, '
+      echo image | image_url: width: 640, height: 800, crop: 'center'
+      echo ' 640w, '
+      echo image | image_url: width: 720, height: 900, crop: 'center'
+      echo ' 720w, '
+      echo image | image_url: width: 900, height: 1125, crop: 'center'
+      echo ' 900w, '
+      echo image | image_url: width: 1100, height: 1375, crop: 'center'
+      echo ' 1100w'
+    endcapture
+    assign feature_image_sizes = '(min-width: 1024px) calc((100vw - 144px) / 3), (min-width: 768px) 362px, (min-width: 640px) 270px, 164px'
+  -%}
+  <div class='tw-w-[200px] sm:tw-w-[270px] md:tw-w-[362px] lg:tw-w-[540px] tw-flex tw-flex-col tw-items-start tw-min-w-[164px] sm:tw-min-w-[270px] md:tw-min-w-[362px] lg:tw-min-w-[164px] tw-text-2xu-black tw-font-normal tw-flex-1'>
+    <img
+      {% if defer_key_feature_image %}
+        src='data:image/gif;base64,R0lGODlhAQABAAAAACw='
+        data-key-feature-src='{{ feature_image_src }}'
+        data-key-feature-srcset='{{ feature_image_srcset | strip }}'
+        data-key-feature-sizes='{{ feature_image_sizes }}'
+      {% else %}
+        src='{{ feature_image_src }}'
+        srcset='{{ feature_image_srcset | strip }}'
+        sizes='{{ feature_image_sizes }}'
+      {% endif %}
+      alt='{{ heading }}'
+      class='tw-w-[200px] sm:tw-w-[270px] md:tw-w-[362px] lg:tw-w-[540px] 2xl:tw-w-[900px] 3xl:tw-w-[1100px] tw-flex'
+      width='540'
+      height='675'
+      loading='lazy'
+      decoding='async'
+    >
+    {% if defer_key_feature_image %}
+      <noscript>
+        <img
+          src='{{ feature_image_src }}'
+          srcset='{{ feature_image_srcset | strip }}'
+          sizes='{{ feature_image_sizes }}'
+          alt='{{ heading }}'
+          class='tw-w-[200px] sm:tw-w-[270px] md:tw-w-[362px] lg:tw-w-[540px] 2xl:tw-w-[900px] 3xl:tw-w-[1100px] tw-flex'
+          width='540'
+          height='675'
+          loading='lazy'
+          decoding='async'
+        >
+      </noscript>
+    {% endif %}
+    <div class='tw-w-full tw-px-1 lg:tw-px-4 tw-flex-1 tw-flex tw-flex-col'>
+      <h3 class='!tw-font-input-mono tw-uppercase tw-text-sm lg:tw-text-xl tw-leading-5 lg:tw-leading-8 tw-pt-6 tw-pb-4 tw-max-w-[184px] lg:tw-max-w-[500px]'>
+        {{ heading }}
+      </h3>
+      <div class='tw-text-xs lg:tw-text-base tw-leading-5 tw-text-2xu-dark-grey lg:tw-leading-6 tw-max-w-[184px] lg:tw-max-w-[500px] !tw-font-euclid'>
+        {{ body }}
+      </div>
+    </div>
+  </div>
+{% endif %}

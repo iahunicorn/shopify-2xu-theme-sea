@@ -1,0 +1,47 @@
+{% comment %}
+  Renders a floating-header megamenu image card for a navigation link.
+
+  Accepts:
+  - sublink: Link object
+{% endcomment %}
+{%- liquid
+  assign card_image = nil
+
+  if sublink.type == 'collection_link'
+    assign card_image = sublink.object.metafields.custom.menu_image
+    if card_image == blank
+      assign card_image = sublink.object.featured_image
+    endif
+  elsif sublink.type == 'product_link'
+    assign card_image = sublink.object.featured_image
+  elsif sublink.type == 'article_link'
+    assign card_image = sublink.object.image
+  elsif sublink.type == 'page_link'
+    assign card_image = sublink.object.metafields.custom.menu_image
+  endif
+-%}
+
+<a
+  href="{{ sublink.url }}"
+  class="tw-flex tw-flex-col tw-justify-between tw-rounded-xl tw-overflow-hidden tw-aspect-[250/316] tw-relative tw-group tw-no-underline"
+  style="background-color: #1C1714;"
+>
+  {%- if card_image -%}
+    <img
+      src="{{ card_image | image_url: width: 500, height: 700, crop: 'top' }}"
+      srcset="{{ card_image | image_url: width: 500, height: 700, crop: 'top' }} 1x, {{ card_image | image_url: width: 1000, height: 1400, crop: 'top' }} 2x"
+      alt="{{ sublink.title | escape }}"
+      class="tw-absolute tw-top-0 tw-left-0 tw-w-full tw-h-full tw-object-cover tw-object-top tw-transition-transform tw-scale-105 tw-duration-300 group-hover:tw-scale-110"
+    >
+  {%- endif -%}
+  <div class="tw-relative tw-z-10 tw-p-5 tw-flex tw-h-full tw-flex-col tw-justify-between">
+    <span class="tw-text-white tw-font-input-mono tw-text-xs tw-uppercase tw-tracking-widest tw-leading-snug">
+      {{- sublink.title -}}
+    </span>
+    <div>
+      <span class="tw-bg-white/80 tw-text-2xu-black tw-px-6 tw-py-3 tw-rounded tw-font-medium tw-text-sm tw-font-euclid tw-whitespace-nowrap hover:tw-bg-2xu-off-white tw-transition-colors tw-inline-block">
+        Shop All
+      </span>
+    </div>
+  </div>
+</a>

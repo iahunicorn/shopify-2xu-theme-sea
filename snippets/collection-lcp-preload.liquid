@@ -1,0 +1,28 @@
+{% if template.name == 'collection' %}
+  {% liquid
+    assign capsule_items = collection.metafields.custom.capsule_collections_items.value
+    assign first_capsule = capsule_items | first
+    assign aspect_ratio = collection.metafields.custom.capsule_collections_aspect_ratio | default: 'Landscape'
+    assign first_product = collection.products | first
+    assign first_product_image = first_product.featured_image
+  %}
+
+  {% if first_capsule.image != blank %}
+    {% if aspect_ratio == 'Landscape' %}
+      {% capture capsule_lcp_srcset -%}
+        {{ first_capsule.image | image_url: width: 292 }} 292w, {{ first_capsule.image | image_url: width: 345 }} 345w, {{ first_capsule.image | image_url: width: 584 }} 584w, {{ first_capsule.image | image_url: width: 690 }} 690w
+      {%- endcapture %}
+      {{ first_capsule.image | image_url: width: 584 | preload_tag: as: 'image', imagesrcset: capsule_lcp_srcset, imagesizes: '(min-width: 768px) 345px, 292px', fetchpriority: 'high' }}
+    {% else %}
+      {% capture capsule_lcp_srcset -%}
+        {{ first_capsule.image | image_url: width: 176 }} 176w, {{ first_capsule.image | image_url: width: 330 }} 330w, {{ first_capsule.image | image_url: width: 352 }} 352w, {{ first_capsule.image | image_url: width: 660 }} 660w
+      {%- endcapture %}
+      {{ first_capsule.image | image_url: width: 352 | preload_tag: as: 'image', imagesrcset: capsule_lcp_srcset, imagesizes: '(min-width: 768px) 330px, 176px', fetchpriority: 'high' }}
+    {% endif %}
+  {% elsif first_product_image != blank %}
+    {% capture product_lcp_srcset -%}
+      {{ first_product_image | image_url: width: 255 }} 255w, {{ first_product_image | image_url: width: 330 }} 330w, {{ first_product_image | image_url: width: 510 }} 510w, {{ first_product_image | image_url: width: 660 }} 660w, {{ first_product_image | image_url: width: 720 }} 720w
+    {%- endcapture %}
+    {{ first_product_image | image_url: width: 330 | preload_tag: as: 'image', imagesrcset: product_lcp_srcset, imagesizes: '(min-width: 1024px) calc((100vw - 120px) / 4), calc((100vw - 40px) / 2)', fetchpriority: 'high' }}
+  {% endif %}
+{% endif %}

@@ -1,0 +1,34 @@
+{%- liquid
+  assign per_page = 40
+  assign total_products = collection.products_count | default: 0
+  assign visible_products = visible_count | default: collection.products.size | default: per_page
+  if visible_products > total_products
+    assign visible_products = total_products
+  endif
+-%}
+
+{%- if total_products > 0 -%}
+  <div class='tx-flex tw-justify-center tw-py-8 tw-px-12'>
+    <p class='tw-text-center tw-font-euclid'>
+      Showing 1 - {{ visible_products }} of {{ total_products }} Products
+    </p>
+    {%- if total_products > per_page -%}
+      <div class='tw-flex tw-justify-center tw-gap-4 tw-py-4'>
+        <button
+          type='button'
+          class='tw-bg-2xu-black tw-text-white tw-px-8 tw-py-2 tw-rounded tw-font-medium tw-text-sm tw-font-euclid'
+        >
+          Load more
+        </button>
+        {%- if total_products < 2000 -%}
+          <button
+            type='button'
+            class='tw-bg-2xu-light-grey tw-black tw-px-8 tw-py-2 tw-rounded tw-font-medium tw-text-sm tw-font-euclid'
+          >
+            View all
+          </button>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}

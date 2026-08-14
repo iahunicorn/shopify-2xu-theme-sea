@@ -1,0 +1,232 @@
+{%- liquid
+  assign use_tagalys_recommendations = false
+  if settings.tagalys_api_key != blank and settings.tagalys_api_server != blank and settings.tagalys_storefront_access_token != blank and settings.tagalys_my_shopify_domain != blank
+    assign use_tagalys_recommendations = true
+  endif
+  assign title = section.settings.heading
+  assign loading_placeholder = 'skeleton'
+  if product != blank
+    assign loading_placeholder = 'reserved'
+  endif
+-%}
+
+{%- if use_tagalys_recommendations -%}
+  <tagalys-recommendations
+    x-title='{{ title | escape }}'
+    tagalys-product-recommendation-id='{{ settings.tagalys_product_recommendation_id }}'
+    tagalys-smart-widget-id='{{ settings.tagalys_smart_widget_id }}'
+    product-id='{{ product.id }}'
+    widget-id='{{ section.settings.widget_id }}'
+    product-list='{{ section.settings.product_list | map: "id" | join: "," }}'
+    loading-placeholder='{{ loading_placeholder }}'
+  >
+    <section class='tw-w-full tw-pt-4 tw-overflow-x-hidden'>
+      <div class='tw-flex tw-items-center tw-justify-between tw-mb-5 lg:tw-mb-8 tw-px-4 md:tw-px-12'>
+        <h2
+          class='tw-text-base lg:tw-text-lg tw-font-normal tw-leading-6 tw-uppercase'
+          style='min-height: 24px;'
+        >
+          {{ title }}
+        </h2>
+      </div>
+      <div class='fa-recommendations-fallback-track tw-flex tw-pb-4 tw-px-4 md:tw-px-12 tw-overflow-x-auto tw-scrollbar-hide'>
+        {% for i in (1..4) %}
+          <div class='tw-flex-shrink-0 tw-w-1/2 lg:tw-w-1/4 tw-pr-2'>
+            {% if loading_placeholder == 'reserved' %}
+              {% render 'html-product-card-skeleton', visible: false %}
+            {% else %}
+              {% render 'html-product-card-skeleton' %}
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </tagalys-recommendations>
+{%- elsif product != blank -%}
+  <link
+    rel='stylesheet'
+    href='{{ 'component-card.css' | asset_url }}'
+    media='print'
+    onload="this.media='all'"
+  >
+  <noscript>{{ 'component-card.css' | asset_url | stylesheet_tag }}</noscript>
+
+  <native-product-recommendations
+    class='product-recommendations'
+    data-url='{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit=4'
+  >
+    {%- if recommendations.performed and recommendations.products_count > 0 -%}
+      <section class='tw-w-full tw-pt-4 tw-overflow-x-hidden'>
+        <div class='tw-flex tw-items-center tw-justify-between tw-mb-5 lg:tw-mb-8 tw-px-4 md:tw-px-12'>
+          <h2
+            class='tw-text-base lg:tw-text-lg tw-font-normal tw-leading-6 tw-uppercase'
+            style='min-height: 24px;'
+          >
+            {{ title }}
+          </h2>
+        </div>
+        <ul
+          class='tw-grid tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-2 tw-px-2 md:tw-px-12'
+          role='list'
+        >
+          {%- for recommendation in recommendations.products -%}
+            <li class='grid__item'>
+              {% render 'card-product',
+                card_product: recommendation,
+                media_aspect_ratio: 'adapt',
+                show_secondary_image: false,
+                show_vendor: false,
+                show_rating: false,
+                show_quick_add: false,
+                section_id: section.id
+              %}
+            </li>
+          {%- endfor -%}
+        </ul>
+      </section>
+    {%- else -%}
+      <section class='tw-w-full tw-pt-4 tw-overflow-x-hidden'>
+        <div class='tw-flex tw-items-center tw-justify-between tw-mb-5 lg:tw-mb-8 tw-px-4 md:tw-px-12'>
+          <h2
+            class='tw-text-base lg:tw-text-lg tw-font-normal tw-leading-6 tw-uppercase'
+            style='min-height: 24px;'
+          >
+            {{ title }}
+          </h2>
+        </div>
+        <div class='tw-grid tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-2 tw-px-2 md:tw-px-12'>
+          {% for i in (1..4) %}
+            {% render 'html-product-card-skeleton', visible: false %}
+          {% endfor %}
+        </div>
+      </section>
+    {%- endif -%}
+  </native-product-recommendations>
+
+  <script>
+    if (!customElements.get('native-product-recommendations')) {
+      customElements.define(
+        'native-product-recommendations',
+        class NativeProductRecommendations extends HTMLElement {
+          connectedCallback() {
+            if (this.loaded || !this.dataset.url) return;
+            this.loaded = true;
+
+            fetch(this.dataset.url)
+              .then(function (response) {
+                return response.text();
+              })
+              .then((text) => {
+                var html = document.createElement('div');
+                html.innerHTML = text;
+                var recommendations = html.querySelector(
+                  'native-product-recommendations'
+                );
+
+                if (
+                  recommendations &&
+                  recommendations.querySelector('.grid__item')
+                ) {
+                  this.innerHTML = recommendations.innerHTML;
+                } else {
+                  this.innerHTML = '';
+                }
+              })
+              .catch((error) => {
+                console.error(error);
+                this.innerHTML = '';
+              });
+          }
+        }
+      );
+    }
+  </script>
+{%- elsif section.settings.product_list != blank -%}
+  <link
+    rel='stylesheet'
+    href='{{ 'component-card.css' | asset_url }}'
+    media='print'
+    onload="this.media='all'"
+  >
+  <noscript>{{ 'component-card.css' | asset_url | stylesheet_tag }}</noscript>
+
+  <section class='tw-w-full tw-pt-4 tw-overflow-x-hidden'>
+    <div class='tw-flex tw-items-center tw-justify-between tw-mb-5 lg:tw-mb-8 tw-px-4 md:tw-px-12'>
+      <h2
+        class='tw-text-base lg:tw-text-lg tw-font-normal tw-leading-6 tw-uppercase'
+        style='min-height: 24px;'
+      >
+        {{ title }}
+      </h2>
+    </div>
+    <ul
+      class='tw-grid tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-2 tw-px-2 md:tw-px-12'
+      role='list'
+    >
+      {%- for fallback_product in section.settings.product_list limit: 12 -%}
+        <li class='grid__item'>
+          {% render 'card-product',
+            card_product: fallback_product,
+            media_aspect_ratio: 'adapt',
+            show_secondary_image: false,
+            show_vendor: false,
+            show_rating: false,
+            show_quick_add: false,
+            section_id: section.id
+          %}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "F.A. Tagalys Recs",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Recommendations"
+    },
+    {
+      "type": "select",
+      "id": "widget_id",
+      "label": "Tagalys Smart Widget",
+      "info": "Please note: Tagalys does not always return products. The section will remain hidden if no products are returned.",
+      "options": [
+        {
+          "value": "bought_also_bought",
+          "label": "Products that were also bought"
+        },
+        {
+          "value": "viewed_also_viewed",
+          "label": "Products that were also viewed"
+        },
+        {
+          "value": "smart_widget",
+          "label": "Cross Selling Widget"
+        },
+        {
+          "value": "product_recommendation",
+          "label": "Similar Products Widget"
+        }
+      ]
+    },
+    {
+      "type": "product_list",
+      "id": "product_list",
+      "label": "Products",
+      "limit": 12,
+      "info": "Select products to filter the tagalys recommendations. This setting is not used on the product page, but must be used if the section is used on the homepage or elsewhere."
+    }
+  ],
+  "presets": [
+    {
+      "category": "Product",
+      "name": "F.A. Tagalys Recommendations"
+    }
+  ]
+}
+{% endschema %}

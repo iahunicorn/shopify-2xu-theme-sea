@@ -1,0 +1,216 @@
+{% liquid
+  assign product_limit = section.settings.product_limit
+  assign mens_collection = section.settings.mens_collection
+  assign womens_collection = section.settings.womens_collection
+  assign mens_collection_handle = mens_collection.handle
+  assign womens_collection_handle = womens_collection.handle
+
+  assign mens_count = product_limit | default: mens_collection.products_count
+  assign womens_count = product_limit | default: womens_collection.products_count
+  assign initial_product_limit = 0
+  assign initial_inactive_product_limit = 0
+  assign initial_image_loading = 'lazy'
+  assign initial_image_fetchpriority = 'low'
+
+  if template.name == 'index'
+    assign initial_product_limit = 8
+    assign initial_inactive_product_limit = 0
+  endif
+
+  if template.name == 'index' and section.index <= 2
+    assign initial_image_loading = 'eager'
+    assign initial_image_fetchpriority = 'high'
+  endif
+
+  if product_limit != blank and product_limit < initial_product_limit
+    assign initial_product_limit = product_limit
+  endif
+
+  if product_limit != blank and product_limit < initial_inactive_product_limit
+    assign initial_inactive_product_limit = product_limit
+  endif
+
+  unless template.name == 'index'
+    assign initial_inactive_product_limit = initial_product_limit
+  endunless
+%}
+{%- capture mens_collection_json -%}
+  {
+    "count": {{  mens_count }},
+    "products": {% if initial_product_limit > 0 and mens_collection != blank %}{% render 'json-products', collection: mens_collection, limit: initial_product_limit, exclude: 'pagination', compact_payload: true %}{% else %}{ "products": [] }{% endif %}
+  }
+{%- endcapture -%}
+{%- capture womens_collection_json -%}
+  {
+    "count": {{ womens_count }},
+    "products": {% if initial_inactive_product_limit > 0 and womens_collection != blank %}{% render 'json-products', collection: womens_collection, limit: initial_inactive_product_limit, exclude: 'pagination', compact_payload: true %}{% else %}{ "products": [] }{% endif %}
+  }
+{%- endcapture -%}
+
+<section>
+  <flux-product-reel
+    active-collection='mens'
+    title='{{ section.settings.title | escape }}'
+    mens-collection='{{ mens_collection_json | escape }}'
+    mens-collection-handle='{{ mens_collection_handle }}'
+    mens-collection-count='{{ mens_count }}'
+    mens-collection-label='{{ section.settings.mens_collection_label | escape }}'
+    womens-collection='{{ womens_collection_json | escape }}'
+    womens-collection-handle='{{ womens_collection_handle }}'
+    womens-collection-count='{{ womens_count }}'
+    womens-collection-label='{{ section.settings.womens_collection_label | escape }}'
+    product-limit='{{ product_limit }}'
+    section-id='{{ section.id }}'
+    display-limit='{{ section.settings.show_product_limit }}'
+  >
+    <div class='tw-py-8 lg:tw-py-20' id='{{ section.id }}'>
+      <header class='tw-mb-5 lg:tw-mb-10 tw-text-center tw-flex tw-flex-col-reverse md:tw-flex-row-reverse lg:tw-flex-row tw-justify-center md:tw-justify-between tw-items-start md:tw-items-center tw-gap-4 tw-px-3 md:tw-px-12'>
+        <div class='tw-flex tw-gap-1 tw-bg-2xu-light-grey tw-p-1 tw-rounded -tw-ml-1'>
+          {% if mens_collection != blank and womens_collection != blank %}
+            <button
+              type='button'
+              data-flux-product-reel-tab='mens'
+              class='tw-z-10 tw-px-4 tw-py-3 tw-rounded md:tw-font-medium tw-text-sm tw-font-euclid tw-whitespace-nowrap tw-bg-2xu-black tw-text-white'
+            >
+              {{ section.settings.mens_collection_label -}}
+              <sup class='tw-font-euclid'>{{ mens_count }}</sup>
+            </button>
+            <button
+              type='button'
+              data-flux-product-reel-tab='womens'
+              class='tw-z-10 tw-px-4 tw-py-3 tw-rounded md:tw-font-medium tw-text-sm tw-font-euclid tw-whitespace-nowrap'
+            >
+              {{ section.settings.womens_collection_label -}}
+              <sup class='tw-font-euclid'>{{ womens_count }}</sup>
+            </button>
+          {% endif %}
+        </div>
+        <p class='tw-font-euclid tw-text-sm md:tw-text-xl tw-uppercase lg:text-center show-empty'>
+          {{ section.settings.title }}
+        </p>
+        <div class='tw-hidden lg:tw-flex tw-gap-1'>
+          <button class='tw-bg-2xu-light-grey tw-w-10 tw-h-8 tw-rounded-sm tw-flex tw-items-center tw-justify-center'>
+            {% render 'icon-left-chevron' %}
+          </button>
+          <button class='tw-bg-2xu-light-grey tw-w-10 tw-h-8 tw-rounded-sm tw-flex tw-items-center tw-justify-center'>
+            {% render 'icon-right-chevron' %}
+          </button>
+        </div>
+      </header>
+      <div class='tw-overflow-x-auto tw-scrollbar-hide tw-pb-4'>
+        <div class='tw-flex tw-flex-nowrap tw-w-max'>
+          {% comment %} Spacer for the start {% endcomment %}
+
+          <div class='show-empty tw-w-3 md:tw-w-12 tw-h-full tw-flex'></div>
+          {% if initial_product_limit > 0 and mens_collection != blank %}
+            {%- for product in mens_collection.products
+              limit: initial_product_limit
+            -%}
+              {% liquid
+                assign product_image_loading = initial_image_loading
+                assign product_image_fetchpriority = initial_image_fetchpriority
+
+                if template.name == 'index' and initial_image_loading == 'eager' and forloop.index0 >= 2
+                  assign product_image_fetchpriority = 'low'
+                endif
+
+                if template.name == 'index' and initial_image_loading == 'eager' and forloop.index0 >= 4
+                  assign product_image_loading = 'lazy'
+                  assign product_image_fetchpriority = 'low'
+                endif
+              %}
+              <div class='tw-w-[255px] md:tw-w-[330px] tw-mr-2'>
+                {%- render 'html-product-skeleton',
+                  product: product,
+                  index: forloop.index0,
+                  image_loading: product_image_loading,
+                  image_fetchpriority: product_image_fetchpriority,
+                  image_class: 'tw-mb-2',
+                  body_class: ''
+                -%}
+              </div>
+            {%- endfor -%}
+          {% else %}
+            {% liquid
+              assign fallback_skeleton_count = mens_count
+              if fallback_skeleton_count > 4
+                assign fallback_skeleton_count = 4
+              endif
+            %}
+            {% if fallback_skeleton_count > 0 %}
+              {%- for i in (1..fallback_skeleton_count) -%}
+                <div class='tw-w-[255px] md:tw-w-[330px]{% if forloop.last == false %} tw-mr-2{% endif %}'>
+                  {%- render 'html-product-skeleton' -%}
+                </div>
+              {%- endfor -%}
+            {% endif %}
+          {% endif %}
+          {% comment %} Spacer for the end {% endcomment %}
+          <div class='show-empty tw-w-3 md:tw-w-12 tw-h-full tw-flex'></div>
+        </div>
+      </div>
+    </div>
+  </flux-product-reel>
+</section>
+
+{% schema %}
+{
+  "name": "F.A. Product Reel",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "info": "Optional"
+    },
+    {
+      "type": "header",
+      "content": "Collection 1"
+    },
+    {
+      "type": "collection",
+      "id": "mens_collection",
+      "label": "Collection 1"
+    },
+    {
+      "type": "text",
+      "id": "mens_collection_label",
+      "label": "Collection 1 Label",
+      "default": "Mens"
+    },
+    {
+      "type": "header",
+      "content": "Collection 2"
+    },
+    {
+      "type": "collection",
+      "id": "womens_collection",
+      "label": "Collection 2"
+    },
+    {
+      "type": "text",
+      "id": "womens_collection_label",
+      "label": "Collection 2 Label",
+      "default": "Womens"
+    },
+    {
+      "type": "number",
+      "id": "product_limit",
+      "label": "Product limit",
+      "default": 20
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_limit",
+      "label": "Show Product Limit",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "category": "Homepage Section",
+      "name": "F.A. Product Reel"
+    }
+  ]
+}
+{% endschema %}

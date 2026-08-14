@@ -1,0 +1,57 @@
+{%- liquid
+  assign merch_image_255 = merch_tile.image | image_url: width: 255
+  assign merch_image_330 = merch_tile.image | image_url: width: 330
+  assign merch_image_510 = merch_tile.image | image_url: width: 510
+  assign merch_image_660 = merch_tile.image | image_url: width: 660
+  assign merch_image_720 = merch_tile.image | image_url: width: 720
+  assign merch_tile_alt = merch_tile.title | default: merch_tile.content | default: 'Collection promotion' | strip_html | escape
+  assign requested_image_loading = image_loading
+  assign requested_image_fetchpriority = image_fetchpriority
+  assign requested_image_sizes = image_sizes
+  assign image_loading = requested_image_loading | default: 'lazy'
+  assign image_fetchpriority = requested_image_fetchpriority | default: 'low'
+  assign image_sizes = requested_image_sizes | default: '(min-width: 768px) 330px, 255px'
+  if requested_image_fetchpriority == blank and image_loading == 'eager'
+    assign image_fetchpriority = 'auto'
+  endif
+-%}
+<div class="tw-block tw-relative tw-rounded-lg tw-overflow-hidden">
+  <img
+    src="{{ merch_image_330 }}"
+    srcset="{{ merch_image_255 }} 255w, {{ merch_image_330 }} 330w, {{ merch_image_510 }} 510w, {{ merch_image_660 }} 660w, {{ merch_image_720 }} 720w"
+    sizes="{{ image_sizes }}"
+    alt="{{ merch_tile_alt }}"
+    class="tw-object-cover tw-w-full tw-h-full"
+    loading="{{ image_loading }}"
+    decoding="async"
+    fetchpriority="{{ image_fetchpriority }}"
+    width="330"
+    height="528"
+  />
+  <div class="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-justify-between tw-p-4">
+    <div class="tw-flex tw-flex-col tw-gap-4">
+      <p class="tw-text-2xl tw-font-sweet-sans tw-uppercase tw-text-white">
+        {{ merch_tile.title }}
+      </p>
+      <p class="tw-text-xs tw-font-euclid tw-text-white">
+        {{ merch_tile.content }}
+      </p>
+    </div>
+    <div class="tw-flex tw-flex-col md:tw-flex-row tw-gap-2 tw-mt-2">
+      <a
+        href="{{ merch_tile.cta_1_link.url }}"
+        class="tw-bg-2xu-white tw-text-2xu-black tw-px-2 tw-py-3 tw-w-full tw-font-euclid tw-text-center tw-font-medium tw-rounded hover:tw-bg-2xu-mid-grey tw-transition-colors tw-duration-300"
+      >
+        {{ merch_tile.cta_1_label }}
+      </a>
+      {% if merch_tile.cta_2_link.url %}
+        <a
+          href="{{ merch_tile.cta_2_link.url }}"
+          class="tw-bg-2xu-black tw-text-white tw-px-2 tw-py-3 tw-w-full tw-font-euclid tw-text-center tw-font-medium tw-rounded hover:tw-bg-2xu-mid-grey tw-transition-colors tw-duration-300"
+        >
+          {{ merch_tile.cta_2_label }}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>

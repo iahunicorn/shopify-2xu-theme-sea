@@ -1,0 +1,275 @@
+{%- liquid
+  assign text_color = settings.text_color
+  assign background_color = settings.background_color
+  assign blocks = blocks
+-%}
+
+{%- capture styles -%}
+  {%- unless text_color == blank -%}
+    --c-topbar-text-color: {{ text_color }};
+  {%- endunless -%}
+  {%- unless background_color == blank -%}
+    --c-topbar-background-color: {{ background_color }};
+  {%- endunless -%}
+{%- endcapture -%}
+
+{%- if blocks.size > 0 -%}
+  <style>
+    .topbar {
+      background-color: var(--c-topbar-background-color);
+      min-height: 40px;
+      z-index: 50;
+    }
+
+    .topbar__inner,
+    .topbar__inner .swiper,
+    .topbar__inner .swiper-wrapper {
+      min-height: 40px;
+    }
+
+    .topbar__inner .swiper {
+      display: block;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .topbar__inner .swiper-wrapper {
+      box-sizing: content-box;
+      display: flex;
+      transition: transform 300ms ease;
+      width: 100%;
+    }
+
+    .topbar__inner .swiper-wrapper {
+      align-items: center;
+    }
+
+    .topbar__inner .swiper-slide {
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    .topbar__item {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      height: 40px;
+      justify-content: center;
+      min-height: 40px;
+      text-align: center;
+    }
+
+    .topbar__item a {
+      align-items: center;
+      color: inherit;
+      display: flex;
+    }
+
+    .topbar a:focus-visible,
+    .topbar button:focus-visible {
+      border-radius: 6px;
+      outline: 3px solid #006cff;
+      outline-offset: 4px;
+      box-shadow: none;
+      transition: none;
+    }
+
+    .topbar__message {
+      color: var(--c-topbar-text-color);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0;
+      line-height: 20px;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .topbar__inner .swiper-button-prev,
+    .topbar__inner .swiper-button-next {
+      align-items: center;
+      background: transparent;
+      border: 0;
+      color: var(--c-topbar-text-color);
+      cursor: pointer;
+      display: flex;
+      height: 40px;
+      justify-content: center;
+      line-height: 0;
+      margin: 0;
+      min-height: 40px;
+      min-width: 32px;
+      padding: 0;
+      position: absolute;
+      top: 50%;
+      width: 32px;
+      z-index: 1;
+    }
+
+    .topbar__inner .swiper-button-prev::after,
+    .topbar__inner .swiper-button-next::after {
+      content: none;
+      display: none;
+    }
+
+    .topbar__inner .swiper-button-prev svg,
+    .topbar__inner .swiper-button-next svg {
+      display: block;
+      flex: 0 0 20px;
+      height: 20px;
+      width: 20px;
+    }
+
+    .topbar__inner .swiper-button-prev {
+      left: 6px;
+      transform: translateY(-50%);
+    }
+
+    .topbar__inner .swiper-button-next {
+      right: 6px;
+      transform: translateY(-50%);
+    }
+
+    .topbar__inner .swiper-button-prev[hidden],
+    .topbar__inner .swiper-button-next[hidden] {
+      display: none !important;
+    }
+
+    .topbar__icon {
+      display: inline-block;
+      height: 16px;
+      margin-right: 8px;
+      width: 16px;
+    }
+
+    .topbar__icon {
+      display: none;
+    }
+
+    @media (min-width: 1024px) {
+      .topbar__inner .swiper {
+        overflow: visible;
+      }
+
+      .topbar__inner .swiper-wrapper {
+        justify-content: center;
+        transform: none !important;
+        transition: none !important;
+        width: 100%;
+      }
+
+      .topbar__inner .swiper-slide {
+        flex: 0 1 auto;
+        margin: 0 48px;
+        width: auto !important;
+      }
+
+      .topbar__inner .swiper-slide[data-topbar-clone='true'] {
+        display: none;
+      }
+
+      .topbar__inner .swiper-button-prev,
+      .topbar__inner .swiper-button-next {
+        display: none !important;
+      }
+    }
+
+    @media all and (max-width: 320px) {
+      .topbar__message {
+        font-size: 0.6125rem;
+        line-height: 1;
+      }
+
+      .topbar__inner .swiper-button-prev .icon-chevron-back,
+      .topbar__inner .swiper-button-next .icon-chevron-forward {
+        height: 15px;
+        width: 15px;
+      }
+    }
+  </style>
+  <div class='topbar' style='{{ styles }}'>
+    <div class='topbar__inner'>
+      <div class='swiper swiper--topbar js-swiper-topbar'>
+        <!-- Additional required wrapper -->
+        <div class='swiper-wrapper'>
+          <!-- Slides -->
+          {%- for block in blocks -%}
+            {%- assign mod_icon = block.settings.icon -%}
+            {%- assign mod_text = block.settings.text -%}
+            {%- liquid
+              assign klaviyo_form_id = ''
+              if block.settings.klaviyo_event contains 'openForm'
+                assign klaviyo_form_id = block.settings.klaviyo_event | split: "openForm', '" | last | split: "'" | first
+                if klaviyo_form_id == block.settings.klaviyo_event
+                  assign klaviyo_form_id = block.settings.klaviyo_event | split: 'openForm", "' | last | split: '"' | first
+                endif
+                if klaviyo_form_id contains 'openForm'
+                  assign klaviyo_form_id = ''
+                endif
+              endif
+            -%}
+            {%- unless mod_text == blank -%}
+              <div class='swiper-slide'>
+                <div
+                  class='topbar__item'
+                  {% if klaviyo_form_id != blank %}
+                    data-klaviyo-form-id='{{ klaviyo_form_id | escape }}'
+                    style='cursor: pointer;'
+                  {% endif %}
+                >
+                  {% if block.settings.url_block != blank %}
+                    <a
+                      href='{{ block.settings.url_block }}'
+                      style='text-decoration: none; display: flex; align-items: center;'
+                    >
+                      {%- unless mod_icon == blank -%}
+                        <img
+                          src='{{ mod_icon | image_url }}'
+                          alt='{{ mod_text }}'
+                          width='{{ mod_icon.width }}'
+                          height='{{ mod_icon.height }}'
+                          class='topbar__icon'
+                          loading='lazy'
+                        >
+                      {%- endunless -%}
+                      <p class='topbar__message'>
+                        {{ mod_text }}
+                      </p>
+                    </a>
+                  {% else %}
+                    {%- unless mod_icon == blank -%}
+                      <img
+                        src='{{ mod_icon | image_url }}'
+                        alt='{{ mod_text }}'
+                        width='{{ mod_icon.width }}'
+                        height='{{ mod_icon.height }}'
+                        class='topbar__icon'
+                        loading='lazy'
+                      >
+                    {%- endunless -%}
+                    <p class='topbar__message'>
+                      {{ mod_text }}
+                    </p>
+                  {% endif %}
+                </div>
+              </div>
+            {%- endunless -%}
+          {%- endfor -%}
+        </div>
+        <button
+          type='button'
+          class='swiper-button-prev'
+          aria-label='Previous announcement'
+        >
+          {%- render 'icon' with 'chevron-back' -%}
+        </button>
+        <button
+          type='button'
+          class='swiper-button-next'
+          aria-label='Next announcement'
+        >
+          {%- render 'icon' with 'chevron-forward' -%}
+        </button>
+      </div>
+    </div>
+  </div>
+{%- endif -%}

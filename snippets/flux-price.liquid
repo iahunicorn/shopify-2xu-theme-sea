@@ -1,0 +1,128 @@
+{% comment %}
+  Renders a list of product's price (regular, sale)
+
+  Accepts:
+  - product: {Object} Product Liquid object (optional)
+  - use_variant: {Boolean} Renders selected or first variant price instead of overall product pricing (optional)
+  - show_badges: {Boolean} Renders 'Sale' and 'Sold Out' tags if the product matches the condition (optional)
+  - price_class: {String} Adds a price class to the price element (optional)
+
+  Usage:
+  {% render 'price', product: product %}
+{% endcomment %}
+{%- liquid
+  if use_variant
+    assign target = product.selected_or_first_available_variant
+  else
+    assign target = product
+  endif
+
+  assign compare_at_price = target.compare_at_price
+  assign price = target.price | default: 1999
+  if compare_at_price > price
+    assign on_sale = true
+  else
+    assign on_sale = false
+  endif
+  assign money_price = price | money
+  assign bnpl_price = price | divided_by: settings.bnpl_payments_divisor | money
+  if settings.currency_code_enabled
+    assign bnpl_price = price | divided_by: settings.bnpl_payments_divisor | money_with_currency
+    assign money_price = price | money_with_currency
+  endif
+
+  if target == product and product.price_varies
+    assign money_price = 'products.product.price.from_price_html' | t: price: money_price
+  endif
+-%}
+
+<div class=''>
+  <div class='tw-flex tw-flex-wrap tw-items-baseline tw-justify-start tw-gap-x-6 tw-gap-y-2'>
+    {% comment %} <div class=''> {% endcomment %}
+    {% if on_sale %}
+      <div class='tw-flex tw-shrink-0 tw-items-baseline tw-gap-3 !tw-font-euclid'>
+        <span class='visually-hidden visually-hidden--inline'>
+          {{- 'products.product.price.sale_price' | t -}}
+        </span>
+        <span class='tw-whitespace-nowrap tw-text-base tw-font-medium lg:tw-text-2xl lg:tw-font-normal'>
+          {{ money_price }}
+        </span>
+        {%- unless product.price_varies == false
+          and product.compare_at_price_varies
+        %}
+          <span class='visually-hidden visually-hidden--inline'>
+            {{- 'products.product.price.regular_price' | t -}}
+          </span>
+          <span>
+            <s class='tw-whitespace-nowrap tw-text-xs lg:tw-text-base'>
+              {% if settings.currency_code_enabled %}
+                {{ compare_at_price | money_with_currency }}
+              {% else %}
+                {{ compare_at_price | money }}
+              {% endif %}
+            </s>
+          </span>
+        {%- endunless -%}
+      </div>
+    {% endif %}
+    <div class=''>
+      <span class='visually-hidden visually-hidden--inline'>
+        {{- 'products.product.price.regular_price' | t -}}
+      </span>
+      <span class='{% if on_sale %}tw-hidden{% else %}tw-whitespace-nowrap tw-text-base tw-font-medium lg:tw-text-2xl lg:tw-font-normal{% endif %}'>
+        {{ money_price }}
+      </span>
+    </div>
+    <small class='unit-price caption{% if product.selected_or_first_available_variant.unit_price_measurement == nil %} hidden{% endif %}'>
+      <span class='visually-hidden'>
+        {{- 'products.product.price.unit_price' | t -}}
+      </span>
+      <span class='price-item price-item--last'>
+        <span>
+          {{- product.selected_or_first_available_variant.unit_price | money -}}
+        </span>
+        <span aria-hidden='true'>/</span>
+        <span class='visually-hidden'
+          >&nbsp;{{ 'accessibility.unit_price_separator' | t }}&nbsp;</span
+        >
+        <span>
+          {%- if product.selected_or_first_available_variant.unit_price_measurement.reference_value
+              != 1
+          -%}
+            {{- product.selected_or_first_available_variant.unit_price_measurement.reference_value -}}
+          {%- endif -%}
+          {{ product.selected_or_first_available_variant.unit_price_measurement.reference_unit }}
+        </span>
+      </span>
+    </small>
+    <span class='tw-block tw-basis-full lg:tw-basis-auto'>
+      {%- if settings.show_bnpl_payments -%}
+        <span class='tw-flex tw-flex-wrap tw-text-xs tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-2xu-black'>
+          {{
+            settings.bnpl_payments_text
+            | replace: '$divisor', settings.bnpl_payments_divisor
+            | replace: '$bnpl_price', bnpl_price
+          }}
+          <span class='tw-flex tw-items-center tw-gap-1'>
+            {% for icon in bnpl_icons %}
+              <span
+                class='tw-inline-flex tw-h-[14px] tw-w-5 tw-shrink-0 tw-items-center tw-justify-center'
+                style='width: 20px; height: 14px; flex: 0 0 20px; line-height: 0;'
+              >
+                {{
+                  icon.image
+                  | image_url: height: 14
+                  | image_tag:
+                    alt: '',
+                    height: 14,
+                    width: 20,
+                    style: 'display: block; width: 20px; height: 14px; object-fit: contain;'
+                }}
+              </span>
+            {% endfor %}
+          </span>
+        </span>
+      {%- endif -%}
+    </span>
+  </div>
+</div>

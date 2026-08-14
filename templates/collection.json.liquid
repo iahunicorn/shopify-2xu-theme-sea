@@ -1,0 +1,42 @@
+{%- layout none -%}
+
+{%- capture capsule_collections -%}
+  {
+    "title": {{ collection.metafields.custom.capsule_collections_title | json }},
+    "aspectRatio": {{ collection.metafields.custom.capsule_collections_aspect_ratio | json }},
+    "collections": {%- render 'json-capsule-collection', collection: collection -%}
+  }
+{%- endcapture -%}
+{%- capture breadcrumbs -%}
+  {%- render 'json-breadcrumb', collection: collection -%}
+{%- endcapture -%}
+{%- capture products -%}
+  {%- render 'json-products', collection: collection, compact_payload: true -%}
+{%- endcapture -%}
+{%- capture sub_collections -%}
+  {%- render 'json-sub-collections', collection: collection -%}
+{%- endcapture -%}
+{%- capture filters -%}
+  {%- render 'json-collection-filters', collection: collection -%}
+{%- endcapture -%}
+{% capture merch_tiles %}
+  {% render 'json-merch-tiles', collection: collection %}
+{% endcapture %}
+{% capture seo_content %}
+  {% render 'json-seo-content', collection: collection %}
+{% endcapture %}
+{% assign title = collection.metafields.collection_banner.title
+  | default: collection.title
+  | strip
+%}
+{% assign description = collection.metafields.collection_banner.description
+  | default: collection.description
+  | strip
+%}
+
+{ "title": {{ title | json }}, "description": {{ description | json }},
+"handle": {{ collection.handle | json }}, "breadcrumbs": {{ breadcrumbs }},
+"capsuleCollections": {{ capsule_collections }}, "subCollections":
+{{ sub_collections }}, "filters": {{ filters }}, "products": {{ products }},
+"merchTiles": {{ merch_tiles }}, "seoContent": {{ seo_content }}
+}

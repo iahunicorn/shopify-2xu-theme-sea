@@ -1,0 +1,82 @@
+{%- if product == blank -%}
+  {%- render 'html-product-card-skeleton' -%}
+{%- else -%}
+  {%- liquid
+    assign featured_image_255 = product.featured_image | image_url: width: 255
+    assign featured_image_330 = product.featured_image | image_url: width: 330
+    assign featured_image_510 = product.featured_image | image_url: width: 510
+    assign featured_image_660 = product.featured_image | image_url: width: 660
+    assign featured_image_720 = product.featured_image | image_url: width: 720
+    assign requested_image_loading = image_loading
+    assign requested_image_fetchpriority = image_fetchpriority
+    assign requested_image_sizes = image_sizes
+    assign image_loading = requested_image_loading | default: 'lazy'
+    assign image_fetchpriority = requested_image_fetchpriority | default: 'low'
+    assign image_sizes = requested_image_sizes | default: '(min-width: 1024px) calc((100vw - 120px) / 4), calc((100vw - 40px) / 2)'
+    comment
+      First 8 cards are eager so the desktop second row is discoverable by
+      the preload scanner; only the first 4 (the mobile viewport) compete
+      at high priority, the rest fetch at low.
+    endcomment
+    if requested_image_loading == blank and index < 8
+      assign image_loading = 'eager'
+    endif
+    if requested_image_fetchpriority == blank and image_loading == 'eager' and index < 4
+      assign image_fetchpriority = 'high'
+    endif
+    assign display_price = product.price
+    assign display_compare_at_price = product.compare_at_price
+    assign short_description = product.metafields.custom.short_description.value
+  -%}
+
+  <div class='tw-block tw-group tw-select-none tw-touch-manipulation{% if card_class != blank %} {{ card_class }}{% endif %}'>
+    <div class='tw-w-full tw-aspect-[330/410] tw-relative tw-select-none tw-bg-2xu-light-grey{% if image_class != blank %} {{ image_class }}{% endif %}'>
+      <a
+        href='{{ product.url }}'
+        class='tw-block tw-w-full tw-h-full tw-relative'
+        aria-label='View {{ product.title | escape }}'
+        draggable='false'
+      >
+        <img
+          src='{{ featured_image_330 }}'
+          srcset='{{ featured_image_255 }} 255w, {{ featured_image_330 }} 330w, {{ featured_image_510 }} 510w, {{ featured_image_660 }} 660w, {{ featured_image_720 }} 720w'
+          sizes='{{ image_sizes }}'
+          alt='{{ product.title | escape }}'
+          class='tw-w-full tw-h-full tw-object-cover tw-absolute tw-inset-0'
+          loading='{{ image_loading }}'
+          decoding='async'
+          fetchpriority='{{ image_fetchpriority }}'
+          width='330'
+          height='410'
+          draggable='false'
+        >
+      </a>
+    </div>
+
+    <div class='tw-p-2 tw-pt-3 tw-flex tw-flex-col tw-gap-[10px] tw-bg-2xu-white tw-text-2xu-black{% if body_class != blank %} {{ body_class }}{% endif %}'>
+      <div class='show-empty tw-flex tw-items-center tw-gap-2 tw-h-6'></div>
+      <div class='tw-flex tw-flex-col tw-gap-[10px]'>
+        <a
+          href='{{ product.url }}'
+          draggable='false'
+          class='tw-block tw-font-euclid tw-font-normal tw-leading-tight lg:tw-font-medium'
+        >
+          {{ product.title }}
+        </a>
+        {% if short_description != blank %}
+          <p class='tw-text-xs tw-leading-4 tw-font-euclid tw-line-clamp-2 tw-max-h-[3.2em]'>
+            {{ short_description }}
+          </p>
+        {% endif %}
+        <p class='tw-flex tw-flex-wrap tw-items-baseline tw-font-input-mono tw-text-xs tw-leading-4'>
+          <span class='tw-font-input-mono'>{{ display_price | money }}</span>
+          {% if display_compare_at_price > display_price %}
+            <span class='tw-line-through tw-text-2xu-dark-grey tw-ml-2'>
+              {{ display_compare_at_price | money }}
+            </span>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+{%- endif -%}

@@ -1,0 +1,218 @@
+{%- liquid
+  assign use_tagalys_search = false
+  if settings.tagalys_api_key != blank and settings.tagalys_api_server != blank and settings.tagalys_storefront_access_token != blank and settings.tagalys_my_shopify_domain != blank
+    assign use_tagalys_search = true
+  endif
+-%}
+
+{%- if use_tagalys_search -%}
+<script>
+  (function () {
+    var tagalysConnectorSrc =
+      'https://storage.googleapis.com/tagalys-public-assets/api-connector-3.0.6.min.js';
+    var tagalysReadyCallbacks = [];
+    var tagalysConnectorPromise = null;
+
+    function setTagalysConfiguration() {
+      if (!window.Tagalys) return;
+
+      window.Tagalys.setConfiguration({
+        api: {
+          serverUrl: '{{ settings.tagalys_api_server }}',
+          apiKey: '{{ settings.tagalys_api_key }}',
+        },
+        analyticsStorageConsentProvided: function () {
+          return true;
+        },
+        track: true,
+      });
+    }
+
+    function setPlatformConfigurationForTagalys() {
+      if (!window.Tagalys) return;
+
+      window.Tagalys.setPlatformConfiguration({
+        platform: 'shopify',
+        waitForStorefrontAPI: true,
+        countryCode: '{{ shop.country_code }}',
+        baseCountryCode: '{{ shop.country_code }}',
+        useStorefrontAPIForSecondaryMarkets: true,
+        storefrontAPI: {
+          accessToken: '{{ settings.tagalys_storefront_access_token }}',
+          myShopifyDomain: '{{ settings.tagalys_my_shopify_domain }}',
+        },
+        metafields: {
+          products: [
+            {
+              namespace: 'custom',
+              key: 'sale_badge',
+            },
+            {
+              namespace: 'custom',
+              key: 'secondary_sale_badge',
+            },
+            {
+              namespace: 'custom',
+              key: 'short_description',
+            },
+          ],
+        },
+      });
+    }
+
+    function runTagalysReadyCallbacks() {
+      if (!window.Tagalys) return;
+
+      setTagalysConfiguration();
+      setPlatformConfigurationForTagalys();
+
+      while (tagalysReadyCallbacks.length) {
+        tagalysReadyCallbacks.shift()();
+      }
+    }
+
+    function loadTagalysApiConnector(callback) {
+      if (typeof callback === 'function') {
+        tagalysReadyCallbacks.push(callback);
+      }
+
+      if (window.Tagalys) {
+        runTagalysReadyCallbacks();
+        return Promise.resolve(window.Tagalys);
+      }
+
+      if (tagalysConnectorPromise) {
+        return tagalysConnectorPromise;
+      }
+
+      tagalysConnectorPromise = new Promise(function (resolve, reject) {
+        var existingScript = document.querySelector(
+          'script[src="' + tagalysConnectorSrc + '"]'
+        );
+
+        function handleLoad() {
+          runTagalysReadyCallbacks();
+          resolve(window.Tagalys);
+        }
+
+        function handleError() {
+          tagalysConnectorPromise = null;
+          reject(new Error('Tagalys API connector failed to load'));
+        }
+
+        if (existingScript) {
+          existingScript.addEventListener('load', handleLoad, { once: true });
+          existingScript.addEventListener('error', handleError, { once: true });
+          return;
+        }
+
+        var script = document.createElement('script');
+        script.setAttribute('data-third-party-gate', 'allow');
+        script.async = true;
+        script.src = tagalysConnectorSrc;
+        script.addEventListener('load', handleLoad, { once: true });
+        script.addEventListener('error', handleError, { once: true });
+        document.head.appendChild(script);
+      });
+
+      tagalysConnectorPromise.catch(function (error) {
+        console.warn(error);
+      });
+
+      return tagalysConnectorPromise;
+    }
+
+    function onTagalysReady(callback, options) {
+      if (typeof callback !== 'function') return;
+
+      if (window.Tagalys) {
+        setTagalysConfiguration();
+        setPlatformConfigurationForTagalys();
+        callback();
+        return;
+      }
+
+      tagalysReadyCallbacks.push(callback);
+
+      if (options && options.load === false) return;
+      loadTagalysApiConnector();
+    }
+
+    window.loadTagalysApiConnector = loadTagalysApiConnector;
+    window.onTagalysReady = onTagalysReady;
+    window.setTagalysConfiguration = setTagalysConfiguration;
+    window.setPlatformConfigurationForTagalys =
+      setPlatformConfigurationForTagalys;
+
+    {%- if template.name == 'search' -%}
+      window.loadTagalysApiConnector();
+    {%- endif -%}
+  })();
+</script>
+
+{% assign default_collection_handle = settings.default_collection %}
+{% assign default_collection = collections[default_collection_handle] %}
+
+{% capture collection_data %}
+  {
+    "title": {{ default_collection.title | json }},
+    "handle": {{ default_collection.handle | json }},
+    "description": {{ default_collection.description | json }},
+    "products": [
+      {% for product in default_collection.products limit: 4 %}
+        {
+          "id": {{ product.id | json }},
+          "title": {{ product.title | json }},
+          "url": {{ product.handle | json }},
+          "handle": {{ product.handle | json }},
+          "price": {{ product.price | money_without_trailing_zeros | json }},
+          "featuredImage": {{ product.featured_image | json }},
+          "secondaryImage": {{ product.images[1] | json }},
+          "available": {{ product.available | json }}
+        }{% unless forloop.last %},{% endunless %}
+      {% endfor %}
+    ]
+  }
+{% endcapture %}
+
+{% capture suggestion_collections_json %}
+  [
+    {% for collection in settings.suggestion_collections %}
+      {
+        "id": {{ collection.id | json }},
+        "title": {{ collection.title | json }},
+        "handle": {{ collection.handle | json }},
+        "number_of_products": {{ collection.all_products_count | json }}
+      }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ]
+{% endcapture %}
+
+<search-bar
+  default-collection='{{ collection_data }}'
+  search-placeholder='{{ 'general.search.placeholder' | t }}'
+  search-panel-mode='{{ search_panel_mode | default: 'legacy' }}'
+  no-results-text='{{ 'general.search.no_results_text' | t }}'
+  initial-suggestions-query='{{ settings.tagalys_initial_suggestions_query }}'
+  suggestion-collections='{{ suggestion_collections_json | escape_once }}'
+  no-results-recommendation-id='{{ settings.tagalys_no_results_recommendation_id }}'
+>
+  <button
+    id='placeholder-search-button'
+    type='button'
+    aria-label='{{ 'general.search.search' | t }}'
+    class='tw-size-6 tw-flex tw-items-center tw-justify-center'
+  >
+    <svg
+      class='icon icon-search'
+      viewBox='0 0 18 18'
+      aria-hidden='true'
+      focusable='false'
+      role='presentation'
+    >
+      <path d='M7.773 2.25a5.523 5.523 0 1 0 0 11.045 5.523 5.523 0 0 0 0-11.045Z' stroke='currentColor' stroke-miterlimit='10' fill='none'/>
+      <path d='m11.893 11.894 3.857 3.857' stroke='currentColor' stroke-miterlimit='10' stroke-linecap='round' fill='none'/>
+    </svg>
+  </button>
+</search-bar>
+{%- endif -%}

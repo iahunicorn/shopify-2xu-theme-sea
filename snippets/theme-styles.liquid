@@ -1,0 +1,67 @@
+{%- comment -%}
+  Renders the styles of the theme
+{%- endcomment -%}
+
+{%- liquid
+  assign defer_legacy_theme_styles = false
+  assign defer_product_template_styles = false
+  if template.name == 'collection' or template.name == 'product'
+    assign defer_legacy_theme_styles = true
+  endif
+  if template.name == 'product'
+    assign defer_product_template_styles = true
+  endif
+-%}
+
+{%- if defer_legacy_theme_styles -%}
+  <link
+    rel='stylesheet'
+    href='{{ 'main.css' | asset_url }}'
+    media='print'
+    fetchpriority='low'
+    onload="this.media='all'"
+  >
+  <noscript>{{ 'main.css' | asset_url | stylesheet_tag }}</noscript>
+{%- else -%}
+  <link type='text/css' href='{{- 'main.css' | asset_url -}}' rel='stylesheet'>
+{%- endif -%}
+
+{%- if template.name == 'index' -%}
+  <link
+    type='text/css'
+    href='{{- 'template-index.css' | asset_url -}}'
+    rel='stylesheet'
+  >
+{%- elsif template.name == 'product' -%}
+  {%- if defer_product_template_styles -%}
+    <link
+      rel='stylesheet'
+      href='{{ 'template-product.css' | asset_url }}'
+      media='print'
+      fetchpriority='low'
+      onload="this.media='all'"
+    >
+    <noscript>{{ 'template-product.css' | asset_url | stylesheet_tag }}</noscript>
+  {%- else -%}
+    <link
+      type='text/css'
+      href='{{- 'template-product.css' | asset_url -}}'
+      rel='stylesheet'
+    >
+  {%- endif -%}
+{%- elsif template.name == 'collection' -%}
+  <link
+    rel='stylesheet'
+    href='{{ 'template-collection.css' | asset_url }}'
+    media='print'
+    fetchpriority='low'
+    onload="this.media='all'"
+  >
+  <noscript>{{ 'template-collection.css' | asset_url | stylesheet_tag }}</noscript>
+{%- elsif template.name == 'cart' -%}
+  <link
+    type='text/css'
+    href='{{- 'template-cart.css' | asset_url -}}'
+    rel='stylesheet'
+  >
+{%- endif -%}

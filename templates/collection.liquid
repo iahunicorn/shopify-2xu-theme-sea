@@ -1,0 +1,99 @@
+{% capture capsule_collections %}
+  {
+    "title": "{{ collection.metafields.custom.capsule_collections_title }}",
+    "aspectRatio": "{{ collection.metafields.custom.capsule_collections_aspect_ratio }}",
+    "collections": {% render 'json-capsule-collection', collection: collection %}
+  }
+{% endcapture %}
+{% capture breadcrumbs %}
+  {% render 'json-breadcrumb', collection: collection %}
+{% endcapture %}
+{% capture products %}
+  {% render 'json-products',
+    collection: collection,
+    compact_payload: true,
+    limit: 12,
+    paginate_by: 40,
+    partial_payload: true
+  %}
+{% endcapture %}
+{% capture sub_collections %}
+  {% render 'json-sub-collections', collection: collection %}
+{% endcapture %}
+{% capture filters %}
+  {% render 'json-collection-filters', collection: collection %}
+{% endcapture %}
+{% capture merch_tiles %}
+  {% render 'json-merch-tiles', collection: collection %}
+{% endcapture %}
+{% capture seo_content %}
+  {% render 'json-seo-content', collection: collection %}
+{% endcapture %}
+{% capture collection_data %}
+{
+  "breadcrumbs": {{ breadcrumbs | strip }},
+  "capsuleCollections": {{ capsule_collections | strip }},
+  "subCollections": {{ sub_collections | strip }},
+  "filters": {{ filters | strip }},
+  "products": {{ products | strip }},
+  "merchTiles": {{ merch_tiles | strip }},
+  "seoContent": {{ seo_content | strip }}
+}
+{% endcapture %}
+{% assign title = collection.metafields.collection_banner.title | default: collection.title | strip %}
+{% assign description = collection.metafields.collection_banner.description | default: collection.description | strip %}
+{% assign collection_data_id = 'collection-data-' | append: collection.id %}
+{% liquid
+  assign fallback_product_limit = 12
+  if collection.products.size < fallback_product_limit
+    assign fallback_product_limit = collection.products.size
+  endif
+  assign fallback_product_image_sizes = '(min-width: 1024px) calc((100vw - 120px) / 4), calc((100vw - 40px) / 2)'
+%}
+{% comment %}
+  The tagalys-collection component is used to render the collection page with all necessary data.
+  It includes the title, description, handle, breadcrumbs, capsule collections, sub-collections,
+  filters, and products in JSON format.
+{% endcomment %}
+  <div class='tw-pt-2 md:tw-pt-4'>
+
+    {% render 'html-breadcrumb', collection: collection %}
+
+    <div class='tw-flex tw-flex-col tw-gap-2 tw-max-w-4xl tw-px-4 lg:tw-px-12'>
+      <h1 class='tw-font-sonar-sans tw-font-medium tw-uppercase tw-text-xl md:tw-text-5xl tw-leading-normal'>
+        {{ title }}
+      </h1>
+      {% if description != blank %}
+        <div class='!tw-font-euclid tw-text-base [&>*]:!tw-font-euclid'>
+          {{ description }}
+        </div>
+      {% endif %}
+    </div>
+    <tagalys-collection
+      handle='{{ collection.handle }}'
+      data-id='{{ collection_data_id }}'
+      style='display: block;'
+    >
+
+    {% render 'html-sub-collections', collection: collection %}
+    {% render 'html-capsule-collections', collection: collection %}
+    {% render 'html-filters' %}
+    <div class='tw-px-4 lg:tw-px-12 tw-py-4'>
+      {% render 'html-products',
+        collection: collection,
+        limit: fallback_product_limit,
+        image_sizes: fallback_product_image_sizes,
+        lite_cards: true
+      %}
+    </div>
+    {% render 'html-pagination', collection: collection, visible_count: fallback_product_limit %}
+    {% render 'html-seo-content', collection: collection %}
+  </tagalys-collection>
+  <script id='{{ collection_data_id }}' type='application/json'>
+    {{- collection_data | replace: '</script', '<\/script' -}}
+  </script>
+  {% liquid
+    # Relative to entrypointsDir. Kept after fallback markup so PLP LCP image discovery/paint is not competing with hydration.
+    render 'vite-tag' with 'plp.js'
+  %}
+</div>

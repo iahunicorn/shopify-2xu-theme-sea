@@ -1,0 +1,244 @@
+{% liquid
+  assign collection_card_mobile_widths = '360,420,540,720,900,1080,1440,1800,2160' | split: ','
+  assign collection_card_desktop_widths = '555,676,960,1200,1440,1800,2160,2400,2880' | split: ','
+  assign collection_card_landscape_widths = '292,443,540,676,886,1080,1352' | split: ','
+
+  if view == 'grid'
+    assign collection_card_mobile_sizes = 'calc(100vw - 32px)'
+    assign collection_card_tablet_sizes = 'calc(100vw - 32px)'
+    assign collection_card_desktop_sizes = 'calc(50vw - 52px)'
+  else
+    assign collection_card_mobile_sizes = '280px'
+    assign collection_card_tablet_sizes = '555px'
+    assign collection_card_desktop_sizes = '555px'
+  endif
+
+  assign collection_card_delay_image_load = delay_image_load | default: false
+  assign collection_card_placeholder = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+%}
+
+{% if landscape %}
+  <a
+    href='{{ url }}'
+    class='tw-block tw-w-[443px]'
+    draggable='false'
+    {{ attributes }}
+  >
+    <div class='tw-relative tw-rounded-xl tw-block tw-overflow-hidden w-full tw-h-[250px] tw-mb-4'>
+      {% if image %}
+        <img
+          loading='lazy'
+          fetchpriority='low'
+          decoding='async'
+          {% if collection_card_delay_image_load %}
+            data-collection-card-lazy-image
+            data-src='{{ image | image_url: width: 886 }}'
+            src='{{ collection_card_placeholder }}'
+            data-srcset='
+              {%- for width in collection_card_landscape_widths -%}
+                {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+              {%- endfor -%}
+            '
+          {% else %}
+            src='{{ image | image_url: width: 886 }}'
+            srcset='
+              {%- for width in collection_card_landscape_widths -%}
+                {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+              {%- endfor -%}
+            '
+          {% endif %}
+          sizes='(min-width: 768px) 443px, 292px'
+          alt='{{ title }}'
+          class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center{% if collection_card_delay_image_load %} tw-bg-2xu-grey{% endif %}'
+          width='{{ image.width }}'
+          height='{{ image.height }}'
+        >
+      {% else %}
+        <div
+          class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-bg-2xu-grey show-empty'
+        ></div>
+      {% endif %}
+    </div>
+    <div class='tw-font-sonar-sans tw-whitespace-nowrap tw-uppercase show-empty'>
+      {{ title }}
+    </div>
+  </a>
+{% else %}
+  {% if view == 'grid' %}
+    {% if count > 2 %}
+      {% assign font_class = 'tw-text-lg lg:tw-text-2xl' %}
+    {% else %}
+      {% assign font_class = 'tw-text-xl lg:tw-text-5xl' %}
+    {% endif %}
+  {% else %}
+    {% assign font_class = 'tw-text-base lg:tw-text-lg md:tw-text-2xl' %}
+  {% endif %}
+  <a
+    href='{{ url }}'
+    class='tw-relative tw-rounded-lg md:tw-rounded-2xl tw-block tw-overflow-hidden {{ class_name }}'
+    draggable='false'
+    {{ attributes }}
+  >
+    {% if image %}
+      {% if mobile_image %}
+        <picture>
+          <source
+            media='(max-width: 767px)'
+            {% if collection_card_delay_image_load %}
+              data-srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ mobile_image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% else %}
+              srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ mobile_image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% endif %}
+            sizes='{{ collection_card_mobile_sizes }}'
+          >
+          <source
+            media='(max-width: 1023px)'
+            {% if collection_card_delay_image_load %}
+              data-srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ mobile_image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% else %}
+              srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ mobile_image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% endif %}
+            sizes='{{ collection_card_tablet_sizes }}'
+          >
+          <source
+            media='(min-width: 1024px)'
+            {% if collection_card_delay_image_load %}
+              data-srcset='
+                {%- for width in collection_card_desktop_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% else %}
+              srcset='
+                {%- for width in collection_card_desktop_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% endif %}
+            sizes='{{ collection_card_desktop_sizes }}'
+          >
+          <img
+            loading='lazy'
+            fetchpriority='low'
+            decoding='async'
+            {% if collection_card_delay_image_load %}
+              data-collection-card-lazy-image
+              data-src='{{ image | image_url: width: 1440 }}'
+              src='{{ collection_card_placeholder }}'
+            {% else %}
+              src='{{ image | image_url: width: 1440 }}'
+            {% endif %}
+            alt='{{ title }}'
+            class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center{% if collection_card_delay_image_load %} tw-bg-2xu-grey{% endif %}'
+            width='{{ image.width }}'
+            height='{{ image.height }}'
+          >
+        </picture>
+      {% else %}
+        <picture>
+          <source
+            media='(max-width: 767px)'
+            {% if collection_card_delay_image_load %}
+              data-srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% else %}
+              srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% endif %}
+            sizes='{{ collection_card_mobile_sizes }}'
+          >
+          <source
+            media='(max-width: 1023px)'
+            {% if collection_card_delay_image_load %}
+              data-srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% else %}
+              srcset='
+                {%- for width in collection_card_mobile_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% endif %}
+            sizes='{{ collection_card_tablet_sizes }}'
+          >
+          <source
+            media='(min-width: 1024px)'
+            {% if collection_card_delay_image_load %}
+              data-srcset='
+                {%- for width in collection_card_desktop_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% else %}
+              srcset='
+                {%- for width in collection_card_desktop_widths -%}
+                  {{ image | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+                {%- endfor -%}
+              '
+            {% endif %}
+            sizes='{{ collection_card_desktop_sizes }}'
+          >
+          <img
+            loading='lazy'
+            fetchpriority='low'
+            decoding='async'
+            {% if collection_card_delay_image_load %}
+              data-collection-card-lazy-image
+              data-src='{{ image | image_url: width: 1440 }}'
+              src='{{ collection_card_placeholder }}'
+            {% else %}
+              src='{{ image | image_url: width: 1440 }}'
+            {% endif %}
+            alt='{{ title }}'
+            class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-object-cover tw-object-center{% if collection_card_delay_image_load %} tw-bg-2xu-grey{% endif %}'
+            width='{{ image.width }}'
+            height='{{ image.height }}'
+          >
+        </picture>
+      {% endif %}
+    {% else %}
+      <div
+        class='tw-absolute tw-inset-0 tw-w-full tw-h-full tw-bg-2xu-grey show-empty'
+      ></div>
+    {% endif %}
+    <div class='tw-absolute tw-inset-0 tw-p-6 md:tw-px-8 md:tw-pb-8 md:tw-pt-7 tw-flex tw-flex-col tw-justify-between'>
+      <p
+        class='{{ font_class }} tw-text-2xu-white tw-font-euclid tw-font-medium show-empty tw-inline-block tw-self-start tw-px-2 tw-py-1'
+        style='color: {{ text_color }};'
+        data-text-contrast-background
+      >
+        {{ title }}
+      </p>
+      <div>
+        <div class='tw-bg-2xu-black tw-text-2xu-white tw-px-4 tw-py-2 md:tw-px-8 md:tw-py-4 tw-rounded lg:tw-font-medium tw-text-xs lg:tw-text-sm tw-font-euclid tw-whitespace-nowrap hover:tw-bg-2xu-white hover:tw-text-2xu-black tw-transition-colors tw-inline-block'>
+          {{ button_text }}
+        </div>
+      </div>
+    </div>
+  </a>
+{% endif %}

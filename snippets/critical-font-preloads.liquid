@@ -1,0 +1,100 @@
+{%- liquid
+  assign preload_input_mono = false
+  assign preload_sweet_sans_light = false
+  assign preload_sweet_sans_regular = false
+  assign preload_euclid_regular = false
+  assign preload_euclid_medium = false
+  assign skip_homepage_font_preloads = false
+
+  if template.name == 'index'
+    assign skip_homepage_font_preloads = true
+  endif
+
+  case template.name
+    when 'index'
+      unless skip_homepage_font_preloads
+        assign preload_input_mono = true
+        assign preload_euclid_regular = true
+      endunless
+    when 'collection'
+      # Collection LCP is the first capsule image. Let collection fonts load from CSS after the LCP path.
+    when 'search'
+      assign preload_input_mono = true
+      assign preload_sweet_sans_light = true
+    when 'product'
+      assign preload_input_mono = true
+      assign preload_sweet_sans_regular = true
+      assign preload_euclid_regular = true
+      assign preload_euclid_medium = true
+  endcase
+-%}
+
+{%- if preload_input_mono -%}
+  {{
+    'Input-Mono-Regular.woff2'
+    | asset_url
+    | split: '?'
+    | first
+    | preload_tag:
+      as: 'font',
+      type: 'font/woff2',
+      crossorigin: true,
+      fetchpriority: 'low'
+  }}
+{%- endif -%}
+
+{%- if preload_sweet_sans_light -%}
+  {{
+    'SweetSansProLight.woff2'
+    | asset_url
+    | split: '?'
+    | first
+    | preload_tag:
+      as: 'font',
+      type: 'font/woff2',
+      crossorigin: true,
+      fetchpriority: 'low'
+  }}
+{%- endif -%}
+
+{%- if preload_sweet_sans_regular -%}
+  {{
+    'SweetSansProRegular.woff2'
+    | asset_url
+    | split: '?'
+    | first
+    | preload_tag:
+      as: 'font',
+      type: 'font/woff2',
+      crossorigin: true,
+      fetchpriority: 'low'
+  }}
+{%- endif -%}
+
+{%- if preload_euclid_regular -%}
+  {{
+    'Euclid Circular A Regular.woff2'
+    | asset_url
+    | split: '?'
+    | first
+    | preload_tag:
+      as: 'font',
+      type: 'font/woff2',
+      crossorigin: true,
+      fetchpriority: 'low'
+  }}
+{%- endif -%}
+
+{%- if preload_euclid_medium -%}
+  {{
+    'Euclid Circular A Medium.woff2'
+    | asset_url
+    | split: '?'
+    | first
+    | preload_tag:
+      as: 'font',
+      type: 'font/woff2',
+      crossorigin: true,
+      fetchpriority: 'low'
+  }}
+{%- endif -%}
